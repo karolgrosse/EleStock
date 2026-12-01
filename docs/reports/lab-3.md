@@ -19,7 +19,7 @@ We are a section of 4, so this lab follows the "section of 3–4" column of the 
 ## Who did what
 | Member | Work | Pull requests |
 | --- | --- | --- |
-| Grosse | go_router with tabs, deep links and the login redirect; bringing the drift PRs to `main`; auth service layer; theme and language saved on the device | [#21](https://github.com/karolgrosse/EleStock/pull/21), [#24](https://github.com/karolgrosse/EleStock/pull/24), [#26](https://github.com/karolgrosse/EleStock/pull/26), [#27](https://github.com/karolgrosse/EleStock/pull/27) |
+| Grosse | go_router with tabs, deep links and the login redirect; bringing the drift PRs to `main`; auth service layer; theme and language saved on the device; Supabase schema hardening | [#21](https://github.com/karolgrosse/EleStock/pull/21), [#24](https://github.com/karolgrosse/EleStock/pull/24), [#26](https://github.com/karolgrosse/EleStock/pull/26), [#27](https://github.com/karolgrosse/EleStock/pull/27), [#32](https://github.com/karolgrosse/EleStock/pull/32) |
 | Weindich | drift database and `DriftInventoryRepository`, the app and the web build switched to drift, error logging, location suggestions in the item form; this report | [#15](https://github.com/karolgrosse/EleStock/pull/15), [#16](https://github.com/karolgrosse/EleStock/pull/16), [#18](https://github.com/karolgrosse/EleStock/pull/18), [#23](https://github.com/karolgrosse/EleStock/pull/23), [#28](https://github.com/karolgrosse/EleStock/pull/28) |
 | Koczorowska | Stock computed from transactions and a stock count; QR scanning with the camera and QR labels | [#19](https://github.com/karolgrosse/EleStock/pull/19), [#20](https://github.com/karolgrosse/EleStock/pull/20) |
 | Szulik | JSON for the domain models, Supabase schema and sync service, sync engine and scheduler, README data section | [#17](https://github.com/karolgrosse/EleStock/pull/17), [#22](https://github.com/karolgrosse/EleStock/pull/22), [#25](https://github.com/karolgrosse/EleStock/pull/25), [#30](https://github.com/karolgrosse/EleStock/pull/30) |
@@ -59,7 +59,7 @@ About 165 unit tests and 45 widget tests (the lab asks for 12 and 5). The data l
 - **drift on the web** needs `sqlite3.wasm` and `drift_worker.js` in `web/`, which must match the package versions in `pubspec.lock`. The README explains how to update them.
 - **Clock differences between phones:** a phone that was offline for a day pushed rows with an old `updated_at`, and other phones skipped them. The server now sets a `synced_at` timestamp with its own clock, and the pull follows that.
 - **Errors were hidden behind generic messages,** so a failing database looked the same as a failing network. View models now log the real error.
-- **The Lab 3 milestone and issues were not created again,** so the work was tracked through pull requests only. <!-- TODO: create them, or say why not -->
+- **The milestones and issues were created late,** at the end of the lab, so during the lab the work was tracked through pull requests only. The [Lab 3 milestone](https://github.com/karolgrosse/EleStock/milestone/1) now has the 8 backlog issues: 7 are closed with links to the PRs that did them, and "Sync status in profile" ([#40](https://github.com/karolgrosse/EleStock/issues/40)) moved to Lab 4.
 
 ## Changes to the scope
 - **QR scanning arrived in Lab 3** instead of Lab 4, together with printable QR labels.
@@ -69,8 +69,8 @@ About 165 unit tests and 45 widget tests (the lab asks for 12 and 5). The data l
 ## Plan for the next lab
 Device features: **local notifications** when an item runs low or an order arrives (`flutter_local_notifications`), and **QR scanning** finished with an integration test of the main flow. Bonus: item photos from the camera.
 
-- **Grosse:** Polish translation (ARB files), release build in CI, release `v1.0.0`
+- **Grosse:** Polish translation (ARB files), release build in CI, release `v1.0.0`, sync status in profile ([#40](https://github.com/karolgrosse/EleStock/issues/40))
 - **Weindich:** accessibility pass on all screens; managed locations if the team agrees
 - **Koczorowska:** integration test of the main flow (scan → take → shopping list); item photos (bonus)
 - **Szulik:** low-stock and order-arrived notifications
-- **All:** create the GitHub milestone and issues for Lab 4 at the start of the lab
+- **All:** create the Lab 4 issues in the [Lab 4 milestone](https://github.com/karolgrosse/EleStock/milestone/2) at the start of the lab
