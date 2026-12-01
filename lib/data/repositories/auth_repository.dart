@@ -12,9 +12,9 @@ class InvalidCredentialsException implements Exception {
 
 /// Who is logged in. The app depends on this contract only.
 ///
-/// `main.dart` picks [SupabaseAuthRepository] when Supabase keys are given,
-/// otherwise [FakeAuthRepository]. Accounts are created by the team lead in
-/// the Supabase dashboard; there is no public sign-up.
+/// `main.dart` picks [RemoteAuthRepository] (on Supabase Auth) when Supabase
+/// keys are given, otherwise [FakeAuthRepository]. Accounts are created by
+/// the team lead in the Supabase dashboard; there is no public sign-up.
 abstract interface class AuthRepository {
   /// The member logged in right now, or null. A session saved on the device
   /// counts, so this can be non-null straight after the app starts.

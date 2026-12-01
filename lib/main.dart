@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import 'package:supabase_flutter/supabase_flutter.dart';
-
 import 'data/database/app_database.dart';
 import 'data/repositories/auth_repository.dart';
 import 'data/repositories/drift_inventory_repository.dart';
@@ -11,12 +9,12 @@ import 'data/repositories/fake_auth_repository.dart';
 import 'data/repositories/fake_inventory_repository.dart';
 import 'data/repositories/item_repository.dart';
 import 'data/repositories/order_repository.dart';
-import 'data/repositories/supabase_auth_repository.dart';
+import 'data/repositories/remote_auth_repository.dart';
 import 'data/repositories/transaction_repository.dart';
-import 'data/services/supabase_sync_service.dart';
+import 'data/services/remote_sync_service.dart';
+import 'data/services/supabase_backend.dart';
 import 'data/sync/sync_engine.dart';
 import 'data/sync/sync_scheduler.dart';
-import 'ui/auth/auth_gate.dart';
 import 'routing/router.dart';
 import 'routing/routes.dart';
 import 'ui/auth/session_view_model.dart';
@@ -39,8 +37,9 @@ Future<void> main() async {
   // One instance behind all three interfaces: taking stock or receiving an
   // order changes the item and the history together.
   final inventory = _createInventoryRepository();
-  final auth = await _createAuthRepository();
-  _startSync(inventory.local, auth);
+  final backend = await _connectSupabase();
+  final auth = _createAuthRepository(backend);
+  if (backend != null) _startSync(inventory.local, backend.sync, auth);
 
   runApp(
     MultiProvider(
@@ -90,12 +89,13 @@ typedef _Inventory = ({
 /// Without Supabase keys or with FAKE_DATA the app stays local only.
 void _startSync(
   ({AppDatabase database, DriftInventoryRepository repository})? local,
+  RemoteSyncService remote,
   AuthRepository auth,
 ) {
-  if (local == null || _supabaseUrl.isEmpty || _supabaseKey.isEmpty) return;
+  if (local == null) return;
   final engine = SyncEngine(
     local.database,
-    SupabaseSyncService(Supabase.instance.client),
+    remote,
     onItemChanged: local.repository.announceItemUpdate,
   );
   SyncScheduler(
@@ -106,16 +106,25 @@ void _startSync(
   ).start();
 }
 
-Future<AuthRepository> _createAuthRepository() async {
-  if (_supabaseUrl.isEmpty || _supabaseKey.isEmpty) {
+/// Connects to Supabase, or returns null when no keys were given.
+Future<SupabaseBackend?> _connectSupabase() async {
+  if (_supabaseUrl.isEmpty || _supabaseKey.isEmpty) return null;
+  return SupabaseBackend.connect(
+    url: _supabaseUrl,
+    publishableKey: _supabaseKey,
+  );
+}
+
+/// Real accounts with Supabase, demo accounts without it.
+AuthRepository _createAuthRepository(SupabaseBackend? backend) {
+  if (backend == null) {
     debugPrint(
       'No Supabase keys given: using fake accounts '
       '($fakeDemoEmail / $fakeDemoPassword).',
     );
     return FakeAuthRepository(failureRate: 0.1);
   }
-  await Supabase.initialize(url: _supabaseUrl, publishableKey: _supabaseKey);
-  return SupabaseAuthRepository(Supabase.instance.client.auth);
+  return RemoteAuthRepository(backend.auth);
 }
 
 /// The app: theme, router and the minimum width.
