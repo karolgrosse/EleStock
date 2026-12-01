@@ -1,0 +1,8 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          # ISO-8601 text keeps milliseconds and sorts correctly; it is also
+          # what Supabase (Postgres timestamptz) sends and expects.
+          store_date_time_values_as_text: true

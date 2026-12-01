@@ -1,3 +1,5 @@
+import 'json_fields.dart';
+
 /// Where an order for an item is.
 enum OrderStatus {
   /// Someone ordered it; the parts are on their way.
@@ -28,6 +30,29 @@ class OrderEntry {
   final String memberName;
   final DateTime orderedAt;
   final OrderStatus status;
+
+  /// Parses one row of the `orders` table. A missing `status` means
+  /// [OrderStatus.ordered]. Throws a [FormatException] when a field is
+  /// missing or has the wrong type.
+  factory OrderEntry.fromJson(Map<String, dynamic> json) => OrderEntry(
+    id: readString(json, 'id'),
+    itemId: readString(json, 'item_id'),
+    quantity: readInt(json, 'quantity'),
+    memberName: readString(json, 'member_name'),
+    orderedAt: readDateTime(json, 'ordered_at'),
+    status: json['status'] == null
+        ? OrderStatus.ordered
+        : readEnum(json, 'status', OrderStatus.values),
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'item_id': itemId,
+    'quantity': quantity,
+    'member_name': memberName,
+    'ordered_at': writeDateTime(orderedAt),
+    'status': status.name,
+  };
 
   bool get isOpen => status == OrderStatus.ordered;
 
