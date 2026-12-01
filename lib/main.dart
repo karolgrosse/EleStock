@@ -10,6 +10,7 @@ import 'data/repositories/fake_inventory_repository.dart';
 import 'data/repositories/item_repository.dart';
 import 'data/repositories/order_repository.dart';
 import 'data/repositories/remote_auth_repository.dart';
+import 'data/repositories/shared_preferences_settings_repository.dart';
 import 'data/repositories/transaction_repository.dart';
 import 'data/services/remote_sync_service.dart';
 import 'data/services/supabase_backend.dart';
@@ -40,6 +41,7 @@ Future<void> main() async {
   final backend = await _connectSupabase();
   final auth = _createAuthRepository(backend);
   if (backend != null) _startSync(inventory.local, backend.sync, auth);
+  final settings = await SharedPreferencesSettingsRepository.open();
 
   runApp(
     MultiProvider(
@@ -49,7 +51,7 @@ Future<void> main() async {
         Provider<OrderRepository>.value(value: inventory.orders),
         Provider<AuthRepository>.value(value: auth),
         ChangeNotifierProvider(create: (_) => SessionViewModel(auth)),
-        ChangeNotifierProvider(create: (_) => SettingsViewModel()),
+        ChangeNotifierProvider(create: (_) => SettingsViewModel(settings)),
       ],
       child: Consumer<SettingsViewModel>(
         builder: (context, settings, _) =>

@@ -1,3 +1,4 @@
+import 'package:elestock/data/repositories/fake_settings_repository.dart';
 import 'package:elestock/main.dart';
 import 'package:elestock/ui/auth/login_screen.dart';
 import 'package:elestock/ui/profile/settings_view_model.dart';
@@ -66,7 +67,7 @@ void main() {
     tester,
   ) async {
     setScreenSize(tester, const Size(390, 844));
-    final settings = SettingsViewModel();
+    final settings = SettingsViewModel(FakeSettingsRepository());
     await tester.pumpWidget(
       withApp(
         // Same wiring as main.dart: the app rebuilds when settings change.
