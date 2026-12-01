@@ -34,9 +34,7 @@ Start screen signed out and signed in, at phone width. Opening `/items` while si
 | --- | --- |
 | ![Signed out](../screenshots/lab-3/start-signed-out.jpg) | ![Signed in](../screenshots/lab-3/start-signed-in.jpg) |
 
-<!-- TODO: online and offline screenshots, with Supabase keys -->
-
-The same screen online and offline:
+The same screen online and offline: Inventory with the item details open, in Safari on macOS, signed in with a real team account and synced with Supabase. Offline (Wi-Fi off, see the menu bar) the app shows the same items, stock and history, because every screen reads the local drift database. There is no offline banner: for a section of 3–4 the requirement is that everything stays readable offline, and changes made offline are queued and sent when the network is back.
 
 | Online | Offline |
 | --- | --- |
