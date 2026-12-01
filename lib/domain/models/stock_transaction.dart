@@ -1,3 +1,5 @@
+import 'json_fields.dart';
+
 /// What happened to the stock of an item.
 enum TransactionType {
   /// A member took parts out of the box.
@@ -35,6 +37,29 @@ class StockTransaction {
   final int quantity;
   final DateTime timestamp;
   final String? note;
+
+  /// Parses one row of the `transactions` table. Throws a [FormatException]
+  /// when a required field is missing or has the wrong type.
+  factory StockTransaction.fromJson(Map<String, dynamic> json) =>
+      StockTransaction(
+        id: readString(json, 'id'),
+        itemId: readString(json, 'item_id'),
+        memberName: readString(json, 'member_name'),
+        type: readEnum(json, 'type', TransactionType.values),
+        quantity: readInt(json, 'quantity'),
+        timestamp: readDateTime(json, 'created_at'),
+        note: readOptionalString(json, 'note'),
+      );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'item_id': itemId,
+    'member_name': memberName,
+    'type': type.name,
+    'quantity': quantity,
+    'created_at': writeDateTime(timestamp),
+    'note': note,
+  };
 
   /// Signed change to the item's stock.
   int get delta => switch (type) {
