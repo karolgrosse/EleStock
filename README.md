@@ -32,7 +32,12 @@ Items, transactions and orders are stored in a local drift (SQLite) database on 
 flutter run --dart-define=FAKE_DATA=true
 ```
 
-The web build always uses the demo data for now (drift on the web needs `sqlite3.wasm` and `drift_worker.js` in `web/`).
+On the web, drift runs from `web/sqlite3.wasm` and `web/drift_worker.js`. They are copied from the GitHub releases that match `pubspec.lock` (`sqlite3-3.5.2` and `drift-2.35.4`). After upgrading either package, download them again:
+
+```bash
+gh release download sqlite3-<version> -R simolus3/sqlite3.dart -p sqlite3.wasm -D web --clobber
+gh release download drift-<version> -R simolus3/drift -p drift_worker.js -D web --clobber
+```
 
 After changing a table in `lib/data/database/app_database.dart`, regenerate the code and commit it:
 

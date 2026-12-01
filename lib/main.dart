@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -55,11 +54,10 @@ Future<void> main() async {
   );
 }
 
-/// The local drift database is the source the screens read. The web build
-/// needs `sqlite3.wasm` and `drift_worker.js` in `web/`, which are not added
-/// yet, so the web uses the fake until then.
+/// The local drift database is the source the screens read. On the web it
+/// runs from `web/sqlite3.wasm` and `web/drift_worker.js`.
 _Inventory _createInventoryRepository() {
-  if (_useFakeData || kIsWeb) {
+  if (_useFakeData) {
     final fake = FakeInventoryRepository(failureRate: 0.2);
     return (items: fake, transactions: fake, orders: fake);
   }
