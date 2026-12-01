@@ -24,7 +24,9 @@ To log in with your real team account (Supabase Auth):
 
 Accounts are created by the team lead in the Supabase dashboard. There is no sign-up in the app.
 
-### Data
+With keys, the app also syncs its data with Supabase (see [Data and offline](#data-and-offline)). The tables come from [supabase/schema.sql](supabase/schema.sql): run it once in the Supabase dashboard (SQL Editor → paste → Run), and again after it changes. It is safe to run more than once.
+
+### Local database
 
 Items, transactions and orders are stored in a local drift (SQLite) database on the device, so the app works without a network. A fresh install starts with an empty inventory. To run on built-in demo data with simulated delays and errors instead:
 
@@ -61,6 +63,7 @@ lib/
                               FakeAuthRepository, RemoteAuthRepository
     services/                 the only code that talks to Supabase: SupabaseBackend (connects),
                               SupabaseAuthService, SupabaseSyncService
+    sync/                     SyncEngine (push the outbox, pull changes) and SyncScheduler (when)
   ui/
     core/                     shared widgets: ErrorView, EmptyState, StockBadge, TransactionTile
     auth/                     login form, session                     (LoginViewModel, SessionViewModel)
@@ -73,9 +76,10 @@ lib/
     history/                  every stock movement, newest first      (HistoryViewModel)
     shopping_list/            low-stock items, order and receive      (ShoppingListViewModel)
 docs/                         project card, design notes, backlog, lab reports, screenshots
+supabase/schema.sql           server tables and row level security
 ```
 
-**Data flow.** Data flows one way, repository → view model → screen, and events flow back: a tap calls a view model method, which calls the repository. Screens never import `data/`. Only `main.dart` knows the fake implementation, so lab 3 can replace it with drift and Supabase without touching the screens.
+**Data flow.** Data flows one way, repository → view model → screen, and events flow back: a tap calls a view model method, which calls the repository. Screens never import `data/`. Only `main.dart` picks the implementations (drift and Supabase, or the fakes), so the lab 3 switch from fake data did not touch the screens.
 
 **State management: provider + ChangeNotifier.** It is the approach from the course example, it needs one small package, and it has only three concepts to learn (`ChangeNotifier`, `context.watch`, `context.read`). That is enough for eight screens sharing a few repositories. Each view model holds a sealed state (loading, loaded or error) that the screen switches over. Shared state between screens goes through `ItemRepository.itemUpdates`: after a take on item details, the inventory list, the history and the shopping list update without a reload.
 
@@ -95,6 +99,35 @@ docs/                         project card, design notes, backlog, lab reports, 
 **Services** (`lib/data/services/`) are the only files that import the Supabase SDK. Each one is an interface (`AuthService`, `RemoteSyncService`) with a Supabase implementation that turns every SDK or network error into the app's own exception (`AuthServiceException`, `RemoteException`), marked offline when the server could not be reached. Repositories use the interfaces, so their tests run against small fakes. `main.dart` connects with `SupabaseBackend.connect` and hands `backend.auth` to `RemoteAuthRepository`.
 
 The team rules for this structure are in [CLAUDE.md](CLAUDE.md).
+
+## Data and offline
+
+**Where the data comes from.** The screens read only the local drift (SQLite) database, through the repositories. The team's shared copy lives in [Supabase](https://supabase.com) (Postgres): the `items`, `transactions`, `orders` and `members` tables in [supabase/schema.sql](supabase/schema.sql). Row level security lets any signed-in member read and change the shared inventory and shows nothing to signed-out requests. The publishable key in `supabase.json` is not a secret; the RLS policies are what protect the data.
+
+**What is stored on the device.**
+
+| What | Where |
+|------|-------|
+| Items, stock history and orders | drift database (`elestock`; IndexedDB/OPFS on the web) |
+| Changes not sent to the server yet | the `PendingChanges` table in the same database (the outbox) |
+| Login session | Supabase Auth keeps and refreshes it |
+
+**How sync works.** Every write (take, put back, new item, order, …) changes the local database and adds a row to the outbox in the same database transaction, so the screen updates at once and nothing is lost if the app closes. `SyncEngine` then:
+
+1. **Pushes** the outbox, oldest first, items before the orders and transactions that refer to them. A record changed several times offline is sent once with its current values.
+2. **Pulls** what other phones changed since the last pull. It follows `synced_at`, which the server sets with its own clock, so a phone that comes back after a day offline is not skipped.
+
+Conflicts:
+
+- **Stock** is never copied from the server. It follows from the history (`lib/domain/stock.dart`): stock = opening stock + every transaction. Each newly pulled transaction adds its delta, so two members who took parts on two phones offline both end up with the right stock.
+- **Item details** (name, location, …): the newer edit wins. A local edit that is not sent yet is never overwritten.
+- **Transactions** never change, so they are only ever added.
+
+`SyncScheduler` runs a sync when the app starts, when a member signs in, one second after local changes and every 30 seconds. It never syncs while signed out and never runs two syncs at once.
+
+**Without a network.** Everything stays readable and usable: the screens read the local database, and new changes wait in the outbox. When the server can be reached again, the next sync (at most 30 seconds later) sends them. A change the server rejects is retried up to 5 times and then kept in the outbox, so it is not lost.
+
+**Without Supabase keys** the app runs on fake accounts and the local database only, with no sync. With `FAKE_DATA=true` it runs on in-memory demo data instead of the database.
 
 ## Routes
 
