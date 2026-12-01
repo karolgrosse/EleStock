@@ -1,3 +1,5 @@
+import 'json_fields.dart';
+
 /// Categories used to group items on the shelves.
 enum ItemCategory {
   connectors,
@@ -38,6 +40,32 @@ class Item {
   final int lowStockThreshold;
   final String? partNumber;
   final String? notes;
+
+  /// Parses one row of the `items` table. Throws a [FormatException] when a
+  /// required field is missing or has the wrong type.
+  factory Item.fromJson(Map<String, dynamic> json) => Item(
+    id: readString(json, 'id'),
+    name: readString(json, 'name'),
+    category: readEnum(json, 'category', ItemCategory.values),
+    location: readString(json, 'location'),
+    quantity: readInt(json, 'quantity'),
+    unit: readString(json, 'unit'),
+    lowStockThreshold: readInt(json, 'low_stock_threshold'),
+    partNumber: readOptionalString(json, 'part_number'),
+    notes: readOptionalString(json, 'notes'),
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'category': category.name,
+    'location': location,
+    'quantity': quantity,
+    'unit': unit,
+    'low_stock_threshold': lowStockThreshold,
+    'part_number': partNumber,
+    'notes': notes,
+  };
 
   bool get isLowStock => quantity <= lowStockThreshold;
   bool get isOutOfStock => quantity <= 0;
