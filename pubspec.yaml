@@ -38,6 +38,7 @@ dependencies:
   supabase_flutter: ^2.18.3
   drift: ^2.35.4
   drift_flutter: ^0.3.1
+  go_router: ^18.1.5
   mobile_scanner: ^7.5.0
   qr_flutter: ^4.1.0
 
