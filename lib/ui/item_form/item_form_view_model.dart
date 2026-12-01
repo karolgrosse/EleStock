@@ -85,7 +85,8 @@ class ItemFormViewModel extends ChangeNotifier {
     try {
       final item = await _items.fetchItem(id);
       _setState(item == null ? ItemFormNotFound(id) : ItemFormReady(item));
-    } catch (_) {
+    } catch (error, stackTrace) {
+      debugPrint('Could not load item $id: $error\n$stackTrace');
       _setState(const ItemFormError('Could not load this item.'));
     }
   }
@@ -117,7 +118,8 @@ class ItemFormViewModel extends ChangeNotifier {
       return isEditing
           ? await _items.updateItem(item)
           : await _items.createItem(item);
-    } catch (_) {
+    } catch (error, stackTrace) {
+      debugPrint('Could not save the item: $error\n$stackTrace');
       return null;
     } finally {
       _saving = false;
