@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -10,9 +11,9 @@ import 'data/repositories/item_repository.dart';
 import 'data/repositories/order_repository.dart';
 import 'data/repositories/supabase_auth_repository.dart';
 import 'data/repositories/transaction_repository.dart';
-import 'ui/auth/auth_gate.dart';
+import 'routing/router.dart';
+import 'routing/routes.dart';
 import 'ui/auth/session_view_model.dart';
-import 'ui/inventory/inventory_screen.dart';
 import 'ui/profile/settings_view_model.dart';
 
 /// Supabase keys, passed with `--dart-define-from-file=supabase.json` (see
@@ -42,7 +43,7 @@ Future<void> main() async {
       ],
       child: Consumer<SettingsViewModel>(
         builder: (context, settings, _) =>
-            EleStockApp(themeMode: settings.themeMode, home: const AuthGate()),
+            EleStockApp(themeMode: settings.themeMode),
       ),
     ),
   );
@@ -60,37 +61,62 @@ Future<AuthRepository> _createAuthRepository() async {
   return SupabaseAuthRepository(Supabase.instance.client.auth);
 }
 
-class EleStockApp extends StatelessWidget {
+/// The app: theme, router and the minimum width.
+///
+/// Needs a [SessionViewModel] above it (see `main`): the router sends
+/// signed-out members to the login screen.
+class EleStockApp extends StatefulWidget {
   const EleStockApp({
     super.key,
-    this.home = const InventoryScreen(),
     this.themeMode = ThemeMode.system,
+    this.initialLocation = Routes.inventory,
   });
 
-  /// The first screen. `main.dart` passes the auth gate; tests that only
-  /// need the inventory keep the default.
-  final Widget home;
   final ThemeMode themeMode;
 
-  static const _seed = Color.fromARGB(255, 251, 159, 201);
+  /// The first page, e.g. `/items/tps`. Tests use it to start anywhere; on
+  /// the web the address bar takes precedence.
+  final String initialLocation;
+
   static const minWidth = 320.0; // Any smaller and the app shits itself - MW
 
   @override
+  State<EleStockApp> createState() => _EleStockAppState();
+}
+
+class _EleStockAppState extends State<EleStockApp> {
+  static const _seed = Color.fromARGB(255, 251, 159, 201);
+  static const _minWidth = EleStockApp.minWidth;
+
+  /// Created once: rebuilding it on every theme change would lose the
+  /// current page.
+  late final GoRouter _router = createRouter(
+    session: context.read<SessionViewModel>(),
+    initialLocation: widget.initialLocation,
+  );
+
+  @override
+  void dispose() {
+    _router.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return MaterialApp.router(
       title: 'EleStock',
       debugShowCheckedModeBanner: false,
       builder: (context, child) => LayoutBuilder(
         builder: (context, constraints) {
-          if (constraints.maxWidth >= minWidth) return child!;
+          if (constraints.maxWidth >= _minWidth) return child!;
           final media = MediaQuery.of(context);
           return ClipRect(
             child: OverflowBox(
               alignment: Alignment.topLeft,
-              minWidth: minWidth,
-              maxWidth: minWidth,
+              minWidth: _minWidth,
+              maxWidth: _minWidth,
               child: MediaQuery(
-                data: media.copyWith(size: Size(minWidth, media.size.height)),
+                data: media.copyWith(size: Size(_minWidth, media.size.height)),
                 child: child!,
               ),
             ),
@@ -104,8 +130,8 @@ class EleStockApp extends StatelessWidget {
           brightness: Brightness.dark,
         ),
       ),
-      themeMode: themeMode,
-      home: home,
+      themeMode: widget.themeMode,
+      routerConfig: _router,
     );
   }
 }

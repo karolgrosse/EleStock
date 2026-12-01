@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../item_details/item_details_screen.dart';
+import '../../routing/routes.dart';
 import 'scanner_view_model.dart';
 
 /// Scan a box label to open its item. Until the camera arrives (lab 4) the
@@ -42,15 +43,13 @@ class _ScannerBodyState extends State<ScannerBody> {
 
   Future<void> _open() async {
     final vm = context.read<ScannerViewModel>();
-    final navigator = Navigator.of(context);
+    final router = GoRouter.of(context);
 
     final id = await vm.lookUp(_code.text);
     if (id == null || !mounted) return;
 
     _code.clear();
-    await navigator.push(
-      MaterialPageRoute<void>(builder: (_) => ItemDetailsScreen(itemId: id)),
-    );
+    await router.push(Routes.item(id));
   }
 
   @override

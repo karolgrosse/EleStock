@@ -1,99 +1,43 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
-import '../history/history_screen.dart';
-import '../inventory/inventory_screen.dart';
-import '../profile/profile_screen.dart';
-import '../scanner/scanner_screen.dart';
-import '../shopping_list/shopping_list_screen.dart';
-
-/// The top-level sections of the app.
+/// The top-level sections of the app, around the router's current tab.
 ///
-/// A bottom [NavigationBar] on phones, a [NavigationRail] on wide windows
-/// (the workshop tablet). Each section keeps its state (search text, scroll
-/// position) when you switch away and back.
-class AppShell extends StatefulWidget {
-  const AppShell({super.key});
+/// A bottom [NavigationBar] on phones, a [NavigationRail] from 600 px (Material
+/// 3 "medium" window class: tablets, the workshop screen). The router keeps a
+/// separate page stack per tab, so search text, scroll position and opened
+/// pages survive switching away and back.
+class AppShell extends StatelessWidget {
+  const AppShell({super.key, required this.navigationShell});
 
-  /// Material 3 "expanded" window class, the same as the inventory's
-  /// master–detail breakpoint.
-  static const wideBreakpoint = 840.0;
+  final StatefulNavigationShell navigationShell;
 
-  @override
-  State<AppShell> createState() => _AppShellState();
-}
+  static const railBreakpoint = 600.0;
 
-class _Section {
-  const _Section(this.label, this.icon, this.selectedIcon, this.build);
+  /// In the same order as the router's branches.
+  static const _sections = <_Section>[
+    _Section('Inventory', Icons.inventory_2_outlined, Icons.inventory_2),
+    _Section('Scan', Icons.qr_code_scanner_outlined, Icons.qr_code_scanner),
+    _Section('History', Icons.history_outlined, Icons.history),
+    _Section('Shopping', Icons.shopping_cart_outlined, Icons.shopping_cart),
+    _Section('Profile', Icons.person_outline, Icons.person),
+  ];
 
-  final String label;
-  final IconData icon;
-  final IconData selectedIcon;
-  final WidgetBuilder build;
-}
-
-final _sections = <_Section>[
-  _Section(
-    'Inventory',
-    Icons.inventory_2_outlined,
-    Icons.inventory_2,
-    (_) => const InventoryScreen(),
-  ),
-  _Section(
-    'Scan',
-    Icons.qr_code_scanner_outlined,
-    Icons.qr_code_scanner,
-    (_) => const ScannerScreen(),
-  ),
-  _Section(
-    'History',
-    Icons.history_outlined,
-    Icons.history,
-    (_) => const HistoryScreen(),
-  ),
-  _Section(
-    'Shopping',
-    Icons.shopping_cart_outlined,
-    Icons.shopping_cart,
-    (_) => const ShoppingListScreen(),
-  ),
-  _Section(
-    'Profile',
-    Icons.person_outline,
-    Icons.person,
-    (_) => const ProfileScreen(),
-  ),
-];
-
-class _AppShellState extends State<AppShell> {
-  int _index = 0;
-
-  /// Sections are built the first time they are opened, then kept alive.
-  final _visited = <int>{0};
-
-  void _select(int index) => setState(() {
-    _index = index;
-    _visited.add(index);
-  });
+  /// Tapping the tab you are already on goes back to its first page.
+  void _select(int index) => navigationShell.goBranch(
+    index,
+    initialLocation: index == navigationShell.currentIndex,
+  );
 
   @override
   Widget build(BuildContext context) {
-    final body = IndexedStack(
-      index: _index,
-      children: [
-        for (var i = 0; i < _sections.length; i++)
-          _visited.contains(i)
-              ? _sections[i].build(context)
-              : const SizedBox.shrink(),
-      ],
-    );
-
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth < AppShell.wideBreakpoint) {
+        if (constraints.maxWidth < railBreakpoint) {
           return Scaffold(
-            body: body,
+            body: navigationShell,
             bottomNavigationBar: NavigationBar(
-              selectedIndex: _index,
+              selectedIndex: navigationShell.currentIndex,
               onDestinationSelected: _select,
               destinations: [
                 for (final s in _sections)
@@ -111,7 +55,7 @@ class _AppShellState extends State<AppShell> {
             children: [
               SafeArea(
                 child: NavigationRail(
-                  selectedIndex: _index,
+                  selectedIndex: navigationShell.currentIndex,
                   onDestinationSelected: _select,
                   labelType: NavigationRailLabelType.all,
                   destinations: [
@@ -125,11 +69,19 @@ class _AppShellState extends State<AppShell> {
                 ),
               ),
               const VerticalDivider(width: 1),
-              Expanded(child: body),
+              Expanded(child: navigationShell),
             ],
           ),
         );
       },
     );
   }
+}
+
+class _Section {
+  const _Section(this.label, this.icon, this.selectedIcon);
+
+  final String label;
+  final IconData icon;
+  final IconData selectedIcon;
 }

@@ -31,6 +31,7 @@ Before every PR, run `dart format .`, `flutter analyze` and `flutter test`. CI r
 ```
 lib/
   main.dart                   composition root: creates the repositories, theme
+  routing/                    go_router: every path (routes.dart) and the router with the login redirect
   domain/models/              Item, StockTransaction, OrderEntry, Member (immutable, copyWith, ==)
   data/
     fake_inventory.dart       fake items, transactions and orders
@@ -38,8 +39,8 @@ lib/
                               SupabaseAuthRepository
   ui/
     core/                     shared widgets: ErrorView, EmptyState, StockBadge, TransactionTile
-    auth/                     login form, auth gate, session              (LoginViewModel, SessionViewModel)
-    shell/                    NavigationBar on phones, NavigationRail from 840 px
+    auth/                     login form, session                     (LoginViewModel, SessionViewModel)
+    shell/                    the five tabs: NavigationBar on phones, NavigationRail from 600 px
     profile/                  member, theme and language, log out     (SettingsViewModel)
     inventory/                list, search, filter, master–detail     (InventoryViewModel)
     item_details/             stock, take / put back, item history    (ItemDetailsViewModel)
@@ -68,6 +69,28 @@ docs/                         project card, design notes, backlog, lab reports, 
 `AuthRepository` has two implementations: `SupabaseAuthRepository` (real accounts, used when `main.dart` gets Supabase keys) and `FakeAuthRepository` (demo accounts with the same `delay` and `failureRate`, used without keys and in tests).
 
 The team rules for this structure are in [CLAUDE.md](CLAUDE.md).
+
+## Routes
+
+Navigation uses [go_router](https://pub.dev/packages/go_router). All paths are in `lib/routing/routes.dart`, so screens write `context.push(Routes.item(id))`, never a raw string and never `Navigator.push`.
+
+| Path | Screen | Notes |
+|------|--------|-------|
+| `/login` | Login | The only page for signed-out members. `?from=` keeps the page they asked for |
+| `/items` | Inventory (tab 1) | Start page. Master–detail from 840 px |
+| `/items/new` | Item form | Full screen above the tabs. Returns the new item |
+| `/items/:id` | Item details | Full screen above the tabs, so History, Shopping and Scan can open it too. QR labels and links point here |
+| `/items/:id/edit` | Item form | Edits the item |
+| `/scan` | Scanner (tab 2) | |
+| `/history` | History (tab 3) | |
+| `/shopping` | Shopping list (tab 4) | |
+| `/profile` | Profile and settings (tab 5) | |
+
+`/` goes to `/items`, and an unknown path shows a "not found" page.
+
+**Tabs.** The five tabs are a `StatefulShellRoute`: each tab keeps its own page stack, so the search text in the inventory survives a trip to the profile. Tapping the current tab again returns to its first page.
+
+**Login redirect.** The router listens to `SessionViewModel` (`refreshListenable`). On every change it runs `authRedirect`: a signed-out member asking for `/items/tps` goes to `/login?from=/items/tps` and lands on that item after logging in. Logging out anywhere returns to `/login`. Only paths inside the app are followed after login.
 
 ## Team
 
