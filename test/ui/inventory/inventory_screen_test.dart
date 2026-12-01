@@ -1,11 +1,10 @@
 import 'package:elestock/data/repositories/fake_inventory_repository.dart';
 import 'package:elestock/domain/models/item.dart';
-import 'package:elestock/main.dart';
 import 'package:elestock/ui/item_details/item_details_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../helpers/repositories.dart';
+import '../../helpers/auth.dart';
 
 void setScreenSize(WidgetTester tester, Size size) {
   tester.view.physicalSize = size;
@@ -37,7 +36,7 @@ void main() {
     tester,
   ) async {
     setScreenSize(tester, const Size(390, 844));
-    await tester.pumpWidget(withRepository(const EleStockApp()));
+    await tester.pumpWidget(signedInApp());
     await tester.pumpAndSettle(); // the list loads asynchronously
 
     await tester.tap(find.text('M6×20 bolt, 12.9, black oxide'));
@@ -49,7 +48,7 @@ void main() {
 
   testWidgets('wide window: details appear next to the list', (tester) async {
     setScreenSize(tester, const Size(1280, 800));
-    await tester.pumpWidget(withRepository(const EleStockApp()));
+    await tester.pumpWidget(signedInApp());
     await tester.pumpAndSettle(); // the list loads asynchronously
 
     expect(find.text('Select an item to see its details'), findsOneWidget);
@@ -66,7 +65,7 @@ void main() {
     tester,
   ) async {
     setScreenSize(tester, const Size(390, 600));
-    await tester.pumpWidget(withRepository(const EleStockApp()));
+    await tester.pumpWidget(signedInApp());
     await tester.pumpAndSettle(); // the list loads asynchronously
 
     // Shrink the window step by step, like dragging its edge.
@@ -89,7 +88,7 @@ void main() {
 
   testWidgets('search with no match shows the empty state', (tester) async {
     setScreenSize(tester, const Size(390, 844));
-    await tester.pumpWidget(withRepository(const EleStockApp()));
+    await tester.pumpWidget(signedInApp());
     await tester.pumpAndSettle(); // the list loads asynchronously
 
     await tester.enterText(find.byType(SearchBar), 'flux capacitor');
@@ -103,9 +102,7 @@ void main() {
   ) async {
     setScreenSize(tester, const Size(390, 844));
     final repo = _FlakyRepository();
-    await tester.pumpWidget(
-      withRepository(const EleStockApp(), repository: repo),
-    );
+    await tester.pumpWidget(signedInApp(repository: repo));
     await tester.pumpAndSettle();
 
     expect(find.text('Could not load the inventory.'), findsOneWidget);
@@ -121,8 +118,7 @@ void main() {
   testWidgets('an empty workshop shows the empty state', (tester) async {
     setScreenSize(tester, const Size(390, 844));
     await tester.pumpWidget(
-      withRepository(
-        const EleStockApp(),
+      signedInApp(
         repository: FakeInventoryRepository(items: [], delay: Duration.zero),
       ),
     );
@@ -136,7 +132,7 @@ void main() {
   ) async {
     const name = 'Deutsch DT crimp contacts, size 16, nickel';
     setScreenSize(tester, const Size(1280, 1600));
-    await tester.pumpWidget(withRepository(const EleStockApp()));
+    await tester.pumpWidget(signedInApp());
     await tester.pumpAndSettle();
     await tester.tap(find.text(name));
     await tester.pumpAndSettle();

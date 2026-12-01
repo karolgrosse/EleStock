@@ -1,10 +1,10 @@
 import 'package:elestock/data/repositories/fake_inventory_repository.dart';
 import 'package:elestock/domain/models/item.dart';
-import 'package:elestock/main.dart';
 import 'package:elestock/ui/item_form/item_form_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../helpers/auth.dart';
 import '../../helpers/repositories.dart';
 
 /// Loads fine, but every save fails (e.g. the connection dropped).
@@ -97,7 +97,7 @@ void main() {
     tester,
   ) async {
     _setScreenSize(tester, const Size(390, 1400));
-    await tester.pumpWidget(withRepository(const EleStockApp()));
+    await tester.pumpWidget(signedInApp());
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('Add item'));
@@ -117,7 +117,7 @@ void main() {
     tester,
   ) async {
     _setScreenSize(tester, const Size(390, 1400));
-    await tester.pumpWidget(withRepository(const EleStockApp()));
+    await tester.pumpWidget(signedInApp());
     await tester.pumpAndSettle();
     await tester.tap(find.text('M6×20 bolt, 12.9, black oxide'));
     await tester.pumpAndSettle();

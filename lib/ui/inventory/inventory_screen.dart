@@ -1,16 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../domain/models/item.dart';
+import '../../routing/routes.dart';
 import '../core/category_ui.dart';
 import '../core/widgets/empty_state.dart';
 import '../core/widgets/error_view.dart';
 import '../core/widgets/stock_badge.dart';
-import '../history/history_screen.dart';
 import '../item_details/item_details_screen.dart';
-import '../item_form/item_form_screen.dart';
-import '../scanner/scanner_screen.dart';
-import '../shopping_list/shopping_list_screen.dart';
 import 'inventory_view_model.dart';
 
 /// The main page: every part and tool in the workshop.
@@ -40,8 +38,8 @@ class _InventoryScaffold extends StatelessWidget {
   Future<void> _openForm(BuildContext context, {String? itemId}) async {
     final vm = context.read<InventoryViewModel>();
     final messenger = ScaffoldMessenger.of(context);
-    final saved = await Navigator.of(context).push<Item>(
-      MaterialPageRoute(builder: (_) => ItemFormScreen(itemId: itemId)),
+    final saved = await context.push<Item>(
+      itemId == null ? Routes.newItem : Routes.editItem(itemId),
     );
     if (saved == null) return;
     vm.select(saved.id);
@@ -73,25 +71,18 @@ class _InventoryScaffold extends StatelessWidget {
           IconButton(
             tooltip: 'Scan QR label',
             icon: const Icon(Icons.qr_code_scanner),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const ScannerScreen()),
-            ),
+            // These switch to the matching tab of the app shell.
+            onPressed: () => context.go(Routes.scan),
           ),
           IconButton(
             tooltip: 'History',
             icon: const Icon(Icons.history),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const HistoryScreen()),
-            ),
+            onPressed: () => context.go(Routes.history),
           ),
           IconButton(
             tooltip: 'Shopping list',
             icon: const Icon(Icons.shopping_cart_outlined),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const ShoppingListScreen(),
-              ),
-            ),
+            onPressed: () => context.go(Routes.shopping),
           ),
         ],
       ),
@@ -230,11 +221,7 @@ class _ItemTile extends StatelessWidget {
         if (wide) {
           vm.select(item.id);
         } else {
-          Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => ItemDetailsScreen(itemId: item.id),
-            ),
-          );
+          context.push(Routes.item(item.id));
         }
       },
     );

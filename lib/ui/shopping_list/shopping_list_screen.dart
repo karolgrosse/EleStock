@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../routing/routes.dart';
 import '../core/category_ui.dart';
 import '../core/widgets/empty_state.dart';
 import '../core/widgets/error_view.dart';
 import '../core/widgets/stock_badge.dart';
-import '../item_details/item_details_screen.dart';
 import 'shopping_list_view_model.dart';
 
 /// Every item at or below its reorder level: what still has to be ordered,
@@ -132,11 +133,7 @@ class _ShoppingTile extends StatelessWidget {
         ],
       ),
       isThreeLine: true,
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => ItemDetailsScreen(itemId: item.id),
-        ),
-      ),
+      onTap: () => context.push(Routes.item(item.id)),
     );
   }
 
