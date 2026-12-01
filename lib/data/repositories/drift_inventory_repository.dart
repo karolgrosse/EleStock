@@ -51,6 +51,10 @@ class DriftInventoryRepository
   @override
   Stream<Item> get itemUpdates => _updates.stream;
 
+  /// Emits [item] on [itemUpdates]. The sync calls this after it wrote a
+  /// change from the server, so open screens show it without a reload.
+  void announceItemUpdate(Item item) => _updates.add(item);
+
   @override
   Future<Item> createItem(Item item) async {
     final saved = item.copyWith(id: _newId());
