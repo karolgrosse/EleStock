@@ -99,10 +99,22 @@ drop policy if exists "signed-in members read members" on public.members;
 create policy "signed-in members read members" on public.members
   for select to authenticated using (true);
 
+-- Writing is limited to your own row. Reading is covered by the policy
+-- above, so these cover insert, update and delete only: one policy per
+-- action keeps each query to a single check.
 drop policy if exists "members edit their own row" on public.members;
-create policy "members edit their own row" on public.members
-  for all to authenticated
+drop policy if exists "members add their own row" on public.members;
+create policy "members add their own row" on public.members
+  for insert to authenticated with check ((select auth.uid()) = id);
+
+drop policy if exists "members update their own row" on public.members;
+create policy "members update their own row" on public.members
+  for update to authenticated
   using ((select auth.uid()) = id) with check ((select auth.uid()) = id);
+
+drop policy if exists "members delete their own row" on public.members;
+create policy "members delete their own row" on public.members
+  for delete to authenticated using ((select auth.uid()) = id);
 
 -- ------------------------------------------------------------- pull cursor
 --
@@ -112,8 +124,12 @@ create policy "members edit their own row" on public.members
 -- for a day pushes rows with an old updated_at, and every other phone would
 -- skip them.
 
+-- search_path is fixed so the function cannot be tricked into calling a
+-- look-alike now() from another schema (Supabase security advisor 0011).
 create or replace function public.set_synced_at() returns trigger
-language plpgsql as $$
+language plpgsql
+set search_path = ''
+as $$
 begin
   new.synced_at := now();
   return new;
