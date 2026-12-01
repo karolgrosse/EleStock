@@ -100,6 +100,7 @@ class _QuantityDialogState extends State<_QuantityDialog> {
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
                 labelText: 'Quantity',
+                helperMaxLines: 2,
                 suffixText: widget.unit,
                 helperText:
                     widget.helperText ??

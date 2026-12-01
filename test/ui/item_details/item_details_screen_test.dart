@@ -7,7 +7,9 @@ import 'package:elestock/ui/item_details/item_details_screen.dart';
 import 'package:elestock/ui/item_details/quantity_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../helpers/auth.dart';
 import '../../helpers/repositories.dart';
 
 /// Fails to load until [fail] is set to false, to test Retry.
@@ -131,6 +133,41 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Stock count saved'), findsOneWidget);
+  });
+
+  testWidgets('shows the QR label of the item', (tester) async {
+    await _pumpDetails(tester, 'tps');
+
+    await tester.tap(find.byTooltip('Show QR label'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(QrImageView), findsOneWidget);
+    expect(find.text('tps'), findsOneWidget);
+  });
+
+  testWidgets('a take is recorded under the logged-in member', (tester) async {
+    tester.view.physicalSize = const Size(600, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      withApp(
+        const MaterialApp(home: ItemDetailsScreen(itemId: 'tps')),
+        auth: instantAuth(signedIn: true),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Take'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Take'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(testMember.displayName), findsOneWidget);
   });
 
   group('validateQuantity', () {
