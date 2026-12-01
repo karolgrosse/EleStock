@@ -62,6 +62,26 @@ void main() {
     expect(find.text('Cannot be negative'), findsOneWidget);
   });
 
+  testWidgets('suggests locations already in use', (tester) async {
+    await _pumpForm(tester);
+
+    await tester.enterText(find.byKey(const Key('location-field')), 'shelf a');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Shelf A / Box 1'), findsOneWidget);
+    expect(find.text('Shelf A / Box 2'), findsOneWidget);
+    expect(find.text('Shelf C / Drawer 4'), findsNothing);
+
+    await tester.tap(find.text('Shelf A / Box 2'));
+    await tester.pumpAndSettle();
+
+    final field = tester.widget<TextFormField>(
+      find.byKey(const Key('location-field')),
+    );
+    expect(field.controller!.text, 'Shelf A / Box 2');
+    expect(find.text('Shelf A / Box 1'), findsNothing);
+  });
+
   testWidgets('a failed save keeps the form and shows a message', (
     tester,
   ) async {

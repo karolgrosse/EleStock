@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
@@ -77,8 +79,29 @@ class ItemFormViewModel extends ChangeNotifier {
 
   bool _disposed = false;
 
-  /// Loads the item being edited. Does nothing when creating a new item.
+  List<String> _knownLocations = const [];
+
+  /// Every location already used by an item, sorted, without duplicates
+  /// that differ only in case. Empty until loaded, or if loading failed.
+  List<String> get knownLocations => _knownLocations;
+
+  /// The known locations that contain [query], ignoring case, so that the
+  /// form can suggest "Shelf B / Box 3" after typing "b / b". Returns all of
+  /// them for an empty query, and none once [query] matches one exactly.
+  List<String> locationSuggestions(String query) {
+    final q = query.trim().toLowerCase();
+    if (_knownLocations.any((l) => l.toLowerCase() == q)) return const [];
+    return [
+      for (final location in _knownLocations)
+        if (location.toLowerCase().contains(q)) location,
+    ];
+  }
+
+  /// Loads the item being edited and the locations to suggest. The form for
+  /// a new item is ready at once; the suggestions arrive when they are
+  /// loaded.
   Future<void> load() async {
+    unawaited(_loadLocations());
     final id = itemId;
     if (id == null) return;
     _setState(const ItemFormLoading());
@@ -124,6 +147,27 @@ class ItemFormViewModel extends ChangeNotifier {
     } finally {
       _saving = false;
       _notify();
+    }
+  }
+
+  /// Suggestions are a convenience: if they fail to load, the user can
+  /// still type a location, so this never shows an error.
+  Future<void> _loadLocations() async {
+    try {
+      final items = await _items.fetchItems();
+      final byKey = <String, String>{};
+      for (final item in items) {
+        final location = item.location.trim();
+        if (location.isEmpty) continue;
+        byKey.putIfAbsent(location.toLowerCase(), () => location);
+      }
+      _knownLocations = List.unmodifiable(
+        byKey.values.toList()
+          ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase())),
+      );
+      _notify();
+    } catch (error, stackTrace) {
+      debugPrint('Could not load location suggestions: $error\n$stackTrace');
     }
   }
 
