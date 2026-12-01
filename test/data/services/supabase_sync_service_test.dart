@@ -79,29 +79,32 @@ void main() {
   });
 
   group('fetchChangedSince', () {
-    test('returns every row, oldest first, when since is null', () async {
-      final rows = [
-        {'id': 't1'},
-        {'id': 't2'},
-      ];
+    test(
+      'returns every row, in the order stored, when since is null',
+      () async {
+        final rows = [
+          {'id': 't1'},
+          {'id': 't2'},
+        ];
 
-      final result = await service(_json(rows))
-          .fetchChangedSince(RemoteTable.transactions, null);
+        final result = await service(_json(rows))
+            .fetchChangedSince(RemoteTable.transactions, null);
 
-      expect(result, rows);
-      final url = requests.single.url;
-      expect(url.path, '/rest/v1/transactions');
-      expect(url.queryParameters.containsKey('updated_at'), isFalse);
-      expect(url.queryParameters['order'], 'updated_at.asc.nullslast');
-    });
+        expect(result, rows);
+        final url = requests.single.url;
+        expect(url.path, '/rest/v1/transactions');
+        expect(url.queryParameters.containsKey('synced_at'), isFalse);
+        expect(url.queryParameters['order'], 'synced_at.asc.nullslast');
+      },
+    );
 
-    test('asks only for rows changed after since, in UTC', () async {
+    test('asks only for rows the server stored after since, in UTC', () async {
       await service(
         _json([]),
       ).fetchChangedSince(RemoteTable.items, DateTime.utc(2026, 12, 1, 9, 30));
 
       expect(
-        requests.single.url.queryParameters['updated_at'],
+        requests.single.url.queryParameters['synced_at'],
         'gt.2026-12-01T09:30:00.000Z',
       );
     });

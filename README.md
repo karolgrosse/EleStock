@@ -58,7 +58,9 @@ lib/
     fake_inventory.dart       fake items, transactions and orders
     database/                 drift tables (Items, StockTransactions, Orders, PendingChanges)
     repositories/             interfaces + DriftInventoryRepository, FakeInventoryRepository,
-                              FakeAuthRepository, SupabaseAuthRepository
+                              FakeAuthRepository, RemoteAuthRepository
+    services/                 the only code that talks to Supabase: SupabaseBackend (connects),
+                              SupabaseAuthService, SupabaseSyncService
   ui/
     core/                     shared widgets: ErrorView, EmptyState, StockBadge, TransactionTile
     auth/                     login form, session                     (LoginViewModel, SessionViewModel)
@@ -88,7 +90,9 @@ docs/                         project card, design notes, backlog, lab reports, 
 
 `FakeInventoryRepository` implements the first three on one in-memory store, with a `delay` and a `failureRate` (0.0 never fails, 1.0 always fails). The app runs with a 20 % failure rate, so error states show up.
 
-`AuthRepository` has two implementations: `SupabaseAuthRepository` (real accounts, used when `main.dart` gets Supabase keys) and `FakeAuthRepository` (demo accounts with the same `delay` and `failureRate`, used without keys and in tests).
+`AuthRepository` has two implementations: `RemoteAuthRepository` (real accounts, used when `main.dart` gets Supabase keys) and `FakeAuthRepository` (demo accounts with the same `delay` and `failureRate`, used without keys and in tests).
+
+**Services** (`lib/data/services/`) are the only files that import the Supabase SDK. Each one is an interface (`AuthService`, `RemoteSyncService`) with a Supabase implementation that turns every SDK or network error into the app's own exception (`AuthServiceException`, `RemoteException`), marked offline when the server could not be reached. Repositories use the interfaces, so their tests run against small fakes. `main.dart` connects with `SupabaseBackend.connect` and hands `backend.auth` to `RemoteAuthRepository`.
 
 The team rules for this structure are in [CLAUDE.md](CLAUDE.md).
 
