@@ -11,6 +11,7 @@ import '../core/widgets/error_view.dart';
 import '../core/widgets/stock_badge.dart';
 import '../core/widgets/transaction_tile.dart';
 import 'item_details_view_model.dart';
+import 'qr_label_dialog.dart';
 import 'quantity_dialog.dart';
 
 /// Full-screen item details, opened from the inventory on phones and from
@@ -44,6 +45,12 @@ class _ItemDetailsScaffold extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
+          if (state is ItemDetailsLoaded)
+            IconButton(
+              tooltip: 'Show QR label',
+              icon: const Icon(Icons.qr_code_2),
+              onPressed: () => showQrLabelDialog(context, state.item),
+            ),
           if (state is ItemDetailsLoaded)
             IconButton(
               tooltip: 'Edit item',
