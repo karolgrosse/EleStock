@@ -3,7 +3,9 @@ import 'package:provider/provider.dart';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'data/database/app_database.dart';
 import 'data/repositories/auth_repository.dart';
+import 'data/repositories/drift_inventory_repository.dart';
 import 'data/repositories/fake_auth_repository.dart';
 import 'data/repositories/fake_inventory_repository.dart';
 import 'data/repositories/item_repository.dart';
@@ -20,6 +22,10 @@ import 'ui/profile/settings_view_model.dart';
 const _supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const _supabaseKey = String.fromEnvironment('SUPABASE_KEY');
 
+/// `--dart-define=FAKE_DATA=true` runs on in-memory demo data with simulated
+/// delays and failures instead of the local database.
+const _useFakeData = bool.fromEnvironment('FAKE_DATA');
+
 /// Composition root: the only place that knows which repository
 /// implementations the app uses. Screens ask for the interfaces.
 Future<void> main() async {
@@ -27,15 +33,15 @@ Future<void> main() async {
 
   // One instance behind all three interfaces: taking stock or receiving an
   // order changes the item and the history together.
-  final inventory = FakeInventoryRepository(failureRate: 0.2);
+  final inventory = _createInventoryRepository();
   final auth = await _createAuthRepository();
 
   runApp(
     MultiProvider(
       providers: [
-        Provider<ItemRepository>.value(value: inventory),
-        Provider<TransactionRepository>.value(value: inventory),
-        Provider<OrderRepository>.value(value: inventory),
+        Provider<ItemRepository>.value(value: inventory.items),
+        Provider<TransactionRepository>.value(value: inventory.transactions),
+        Provider<OrderRepository>.value(value: inventory.orders),
         Provider<AuthRepository>.value(value: auth),
         ChangeNotifierProvider(create: (_) => SessionViewModel(auth)),
         ChangeNotifierProvider(create: (_) => SettingsViewModel()),
@@ -47,6 +53,24 @@ Future<void> main() async {
     ),
   );
 }
+
+/// The local drift database is the source the screens read. On the web it
+/// runs from `web/sqlite3.wasm` and `web/drift_worker.js`.
+_Inventory _createInventoryRepository() {
+  if (_useFakeData) {
+    final fake = FakeInventoryRepository(failureRate: 0.2);
+    return (items: fake, transactions: fake, orders: fake);
+  }
+  final drift = DriftInventoryRepository(AppDatabase.open());
+  return (items: drift, transactions: drift, orders: drift);
+}
+
+/// The same object behind all three interfaces.
+typedef _Inventory = ({
+  ItemRepository items,
+  TransactionRepository transactions,
+  OrderRepository orders,
+});
 
 Future<AuthRepository> _createAuthRepository() async {
   if (_supabaseUrl.isEmpty || _supabaseKey.isEmpty) {

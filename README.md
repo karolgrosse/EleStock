@@ -24,6 +24,27 @@ To log in with your real team account (Supabase Auth):
 
 Accounts are created by the team lead in the Supabase dashboard. There is no sign-up in the app.
 
+### Data
+
+Items, transactions and orders are stored in a local drift (SQLite) database on the device, so the app works without a network. A fresh install starts with an empty inventory. To run on built-in demo data with simulated delays and errors instead:
+
+```bash
+flutter run --dart-define=FAKE_DATA=true
+```
+
+On the web, drift runs from `web/sqlite3.wasm` and `web/drift_worker.js`. They are copied from the GitHub releases that match `pubspec.lock` (`sqlite3-3.5.2` and `drift-2.35.4`). After upgrading either package, download them again:
+
+```bash
+gh release download sqlite3-<version> -R simolus3/sqlite3.dart -p sqlite3.wasm -D web --clobber
+gh release download drift-<version> -R simolus3/drift -p drift_worker.js -D web --clobber
+```
+
+After changing a table in `lib/data/database/app_database.dart`, regenerate the code and commit it:
+
+```bash
+dart run build_runner build
+```
+
 Before every PR, run `dart format .`, `flutter analyze` and `flutter test`. CI runs the same checks.
 
 ## Architecture
@@ -34,8 +55,9 @@ lib/
   domain/models/              Item, StockTransaction, OrderEntry, Member (immutable, copyWith, ==)
   data/
     fake_inventory.dart       fake items, transactions and orders
-    repositories/             interfaces + FakeInventoryRepository, FakeAuthRepository,
-                              SupabaseAuthRepository
+    database/                 drift tables (Items, StockTransactions, Orders, PendingChanges)
+    repositories/             interfaces + DriftInventoryRepository, FakeInventoryRepository,
+                              FakeAuthRepository, SupabaseAuthRepository
   ui/
     core/                     shared widgets: ErrorView, EmptyState, StockBadge, TransactionTile
     auth/                     login form, auth gate, session              (LoginViewModel, SessionViewModel)
