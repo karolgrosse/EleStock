@@ -13,6 +13,10 @@ import 'data/repositories/item_repository.dart';
 import 'data/repositories/order_repository.dart';
 import 'data/repositories/supabase_auth_repository.dart';
 import 'data/repositories/transaction_repository.dart';
+import 'data/services/supabase_sync_service.dart';
+import 'data/sync/sync_engine.dart';
+import 'data/sync/sync_scheduler.dart';
+import 'ui/auth/auth_gate.dart';
 import 'routing/router.dart';
 import 'routing/routes.dart';
 import 'ui/auth/session_view_model.dart';
@@ -36,6 +40,7 @@ Future<void> main() async {
   // order changes the item and the history together.
   final inventory = _createInventoryRepository();
   final auth = await _createAuthRepository();
+  _startSync(inventory.local, auth);
 
   runApp(
     MultiProvider(
@@ -60,18 +65,46 @@ Future<void> main() async {
 _Inventory _createInventoryRepository() {
   if (_useFakeData) {
     final fake = FakeInventoryRepository(failureRate: 0.2);
-    return (items: fake, transactions: fake, orders: fake);
+    return (items: fake, transactions: fake, orders: fake, local: null);
   }
-  final drift = DriftInventoryRepository(AppDatabase.open());
-  return (items: drift, transactions: drift, orders: drift);
+  final database = AppDatabase.open();
+  final drift = DriftInventoryRepository(database);
+  return (
+    items: drift,
+    transactions: drift,
+    orders: drift,
+    local: (database: database, repository: drift),
+  );
 }
 
-/// The same object behind all three interfaces.
+/// The same object behind all three interfaces, plus the local database
+/// when there is one (not with FAKE_DATA).
 typedef _Inventory = ({
   ItemRepository items,
   TransactionRepository transactions,
   OrderRepository orders,
+  ({AppDatabase database, DriftInventoryRepository repository})? local,
 });
+
+/// Syncs the local database with Supabase while a member is signed in.
+/// Without Supabase keys or with FAKE_DATA the app stays local only.
+void _startSync(
+  ({AppDatabase database, DriftInventoryRepository repository})? local,
+  AuthRepository auth,
+) {
+  if (local == null || _supabaseUrl.isEmpty || _supabaseKey.isEmpty) return;
+  final engine = SyncEngine(
+    local.database,
+    SupabaseSyncService(Supabase.instance.client),
+    onItemChanged: local.repository.announceItemUpdate,
+  );
+  SyncScheduler(
+    sync: engine.sync,
+    isSignedIn: () => auth.currentMember != null,
+    signInChanges: auth.memberChanges,
+    localChanges: engine.localChanges,
+  ).start();
+}
 
 Future<AuthRepository> _createAuthRepository() async {
   if (_supabaseUrl.isEmpty || _supabaseKey.isEmpty) {

@@ -39,9 +39,9 @@ class SupabaseSyncService implements RemoteSyncService {
   ) {
     var query = _client.from(table.name).select();
     if (since != null) {
-      query = query.gt('updated_at', since.toUtc().toIso8601String());
+      query = query.gt('synced_at', since.toUtc().toIso8601String());
     }
-    return _guard(() => query.order('updated_at', ascending: true));
+    return _guard(() => query.order('synced_at', ascending: true));
   }
 
   /// Runs [request] with a timeout and turns every failure into a
