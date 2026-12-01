@@ -16,7 +16,6 @@ import 'data/repositories/transaction_repository.dart';
 import 'data/services/supabase_sync_service.dart';
 import 'data/sync/sync_engine.dart';
 import 'data/sync/sync_scheduler.dart';
-import 'ui/auth/auth_gate.dart';
 import 'routing/router.dart';
 import 'routing/routes.dart';
 import 'ui/auth/session_view_model.dart';
