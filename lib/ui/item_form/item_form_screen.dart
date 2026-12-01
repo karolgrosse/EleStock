@@ -73,6 +73,7 @@ class _ItemFormState extends State<_ItemForm> {
     text: widget.initial?.partNumber,
   );
   late final _notes = TextEditingController(text: widget.initial?.notes);
+  final _locationFocus = FocusNode();
   late ItemCategory _category =
       widget.initial?.category ?? ItemCategory.values.first;
 
@@ -91,6 +92,7 @@ class _ItemFormState extends State<_ItemForm> {
     ]) {
       c.dispose();
     }
+    _locationFocus.dispose();
     super.dispose();
   }
 
@@ -166,15 +168,7 @@ class _ItemFormState extends State<_ItemForm> {
             },
           ),
           const SizedBox(height: 16),
-          TextFormField(
-            key: const Key('location-field'),
-            controller: _location,
-            decoration: const InputDecoration(
-              labelText: 'Location',
-              hintText: 'e.g. Shelf B / Box 3',
-            ),
-            validator: (v) => validateRequiredShort(v, field: 'location'),
-          ),
+          _LocationField(controller: _location, focusNode: _locationFocus),
           const SizedBox(height: 16),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -257,6 +251,73 @@ class _ItemFormState extends State<_ItemForm> {
             label: Text(_isNew ? 'Add item' : 'Save changes'),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// A text field that suggests the locations other items already use, so the
+/// same box is not typed three different ways. Any new location can still be
+/// typed.
+class _LocationField extends StatelessWidget {
+  const _LocationField({required this.controller, required this.focusNode});
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+
+  @override
+  Widget build(BuildContext context) {
+    // Rebuild when the suggestions arrive.
+    context.select<ItemFormViewModel, List<String>>((vm) => vm.knownLocations);
+    return LayoutBuilder(
+      builder: (context, constraints) => RawAutocomplete<String>(
+        textEditingController: controller,
+        focusNode: focusNode,
+        optionsBuilder: (value) =>
+            context.read<ItemFormViewModel>().locationSuggestions(value.text),
+        fieldViewBuilder: (context, controller, focusNode, onSubmitted) =>
+            TextFormField(
+              key: const Key('location-field'),
+              controller: controller,
+              focusNode: focusNode,
+              decoration: const InputDecoration(
+                labelText: 'Location',
+                hintText: 'e.g. Shelf B / Box 3',
+              ),
+              validator: (v) => validateRequiredShort(v, field: 'location'),
+              onFieldSubmitted: (_) => onSubmitted(),
+            ),
+        optionsViewBuilder: (context, onSelected, options) => Align(
+          alignment: AlignmentDirectional.topStart,
+          child: Material(
+            elevation: 4,
+            borderRadius: BorderRadius.circular(8),
+            clipBehavior: Clip.antiAlias,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: 240,
+                maxWidth: constraints.maxWidth,
+              ),
+              child: ListView(
+                padding: EdgeInsets.zero,
+                shrinkWrap: true,
+                children: [
+                  for (final option in options)
+                    ListTile(
+                      key: ValueKey('location-option-$option'),
+                      leading: const Icon(Icons.place_outlined),
+                      title: Text(
+                        option,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      onTap: () => onSelected(option),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
