@@ -1,8 +1,10 @@
+import 'package:elestock/routing/routes.dart';
 import 'package:elestock/ui/item_details/item_details_screen.dart';
 import 'package:elestock/ui/scanner/scanner_screen.dart';
 import 'package:elestock/ui/scanner/scanner_view_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../helpers/repositories.dart';
 
@@ -54,9 +56,27 @@ void main() {
       tester.view.physicalSize = const Size(600, 1400);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
+      // Only the two routes the scanner needs, with a fake camera: there is
+      // no camera in a widget test.
       await tester.pumpWidget(
         withRepository(
-          const MaterialApp(home: ScannerScreen(cameraBuilder: _fakeCamera)),
+          MaterialApp.router(
+            routerConfig: GoRouter(
+              initialLocation: Routes.scan,
+              routes: [
+                GoRoute(
+                  path: Routes.scan,
+                  builder: (_, _) =>
+                      const ScannerScreen(cameraBuilder: _fakeCamera),
+                ),
+                GoRoute(
+                  path: '/items/:id',
+                  builder: (_, state) =>
+                      ItemDetailsScreen(itemId: state.pathParameters['id']!),
+                ),
+              ],
+            ),
+          ),
         ),
       );
     }

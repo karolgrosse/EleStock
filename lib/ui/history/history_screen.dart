@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../domain/models/stock_transaction.dart';
+import '../../routing/routes.dart';
 import '../core/widgets/empty_state.dart';
 import '../core/widgets/error_view.dart';
 import '../core/widgets/transaction_tile.dart';
-import '../item_details/item_details_screen.dart';
 import 'history_view_model.dart';
 
 /// Every stock movement in the workshop (take, put back, restock, stock
@@ -104,12 +105,7 @@ class _HistoryList extends StatelessWidget {
         itemBuilder: (context, i) {
           final entry = entries[i];
           return InkWell(
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) =>
-                    ItemDetailsScreen(itemId: entry.transaction.itemId),
-              ),
-            ),
+            onTap: () => context.push(Routes.item(entry.transaction.itemId)),
             child: TransactionTile(
               transaction: entry.transaction,
               title: entry.itemName,

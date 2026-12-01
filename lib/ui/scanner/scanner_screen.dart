@@ -2,9 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../item_details/item_details_screen.dart';
+import '../../routing/routes.dart';
 import 'scanner_camera.dart';
 import 'scanner_view_model.dart';
 
@@ -85,11 +86,9 @@ class _ScannerBodyState extends State<ScannerBody> {
   }
 
   Future<void> _openItem(String id) async {
-    final navigator = Navigator.of(context);
+    final router = GoRouter.of(context);
     setState(() => _itemOpen = true);
-    await navigator.push(
-      MaterialPageRoute<void>(builder: (_) => ItemDetailsScreen(itemId: id)),
-    );
+    await router.push(Routes.item(id));
     if (!mounted) return;
     // Back from the item: ready for the next box, even the same one again.
     _lastCode = null;
