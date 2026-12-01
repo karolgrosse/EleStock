@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
 import '../../data/repositories/item_repository.dart';
+import '../../domain/item_code.dart';
 
 /// What the scanner screen shows under the camera / id field.
 sealed class ScannerState {
@@ -35,8 +36,7 @@ final class ScannerError extends ScannerState {
 
 /// Turns a scanned code (or a typed id) into an item id.
 ///
-/// The camera arrives in lab 4 (`mobile_scanner`). It will call [lookUp]
-/// exactly like the manual field does today.
+/// The camera (`ScannerCamera`) and the manual id field both call [lookUp].
 class ScannerViewModel extends ChangeNotifier {
   ScannerViewModel(this._items);
 
@@ -50,23 +50,9 @@ class ScannerViewModel extends ChangeNotifier {
 
   bool _disposed = false;
 
-  /// Accepts a plain id (`dt-crimp-16`) or a link printed on a label
-  /// (`elestock://items/dt-crimp-16`, `https://…/items/dt-crimp-16`).
-  /// Returns `null` for an empty code.
-  static String? parseCode(String raw) {
-    final code = raw.trim();
-    if (code.isEmpty) return null;
-    final uri = Uri.tryParse(code);
-    if (uri != null && uri.hasScheme) {
-      final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
-      // elestock://items/<id> parses "items" as the host.
-      if (uri.host == 'items' && segments.length == 1) return segments.first;
-      final i = segments.indexOf('items');
-      if (i != -1 && i + 1 < segments.length) return segments[i + 1];
-      return null;
-    }
-    return code;
-  }
+  /// The item id in a scanned or typed code (see `domain/item_code.dart`),
+  /// or `null` if it is not one.
+  static String? parseCode(String raw) => itemIdFromCode(raw);
 
   /// Looks the code up. Returns the item id when the item exists, so that
   /// the screen can open its details; otherwise `null` and the state says
