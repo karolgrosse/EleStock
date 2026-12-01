@@ -132,4 +132,61 @@ void main() {
       expect(saved.quantity, 6);
     });
   });
+
+  group('location suggestions', () {
+    Item at(String id, String location) => Item(
+      id: id,
+      name: id,
+      category: ItemCategory.tools,
+      location: location,
+      quantity: 1,
+      unit: 'pcs',
+      lowStockThreshold: 0,
+    );
+
+    Future<ItemFormViewModel> loaded(List<Item> items) async {
+      final vm = ItemFormViewModel(
+        items: FakeInventoryRepository(items: items, delay: Duration.zero),
+      );
+      await vm.load();
+      await pumpEventQueue();
+      return vm;
+    }
+
+    test('are the used locations, sorted and without duplicates', () async {
+      final vm = await loaded([
+        at('a', 'Shelf B / Box 3'),
+        at('b', 'shelf b / box 3'),
+        at('c', 'Shelf A / Box 1'),
+        at('d', '  '),
+      ]);
+
+      expect(vm.knownLocations, ['Shelf A / Box 1', 'Shelf B / Box 3']);
+    });
+
+    test('match what was typed, ignoring case', () async {
+      final vm = await loaded([
+        at('a', 'Shelf A / Box 1'),
+        at('b', 'Shelf B / Box 3'),
+        at('c', 'Tool wall'),
+      ]);
+
+      expect(vm.locationSuggestions('b / b'), ['Shelf B / Box 3']);
+      expect(vm.locationSuggestions(''), hasLength(3));
+      expect(vm.locationSuggestions('tool wall'), isEmpty);
+    });
+
+    test(
+      'are empty when the repository fails, and the form still works',
+      () async {
+        final vm = ItemFormViewModel(items: instantRepository(failureRate: 1));
+
+        await vm.load();
+        await pumpEventQueue();
+
+        expect(vm.knownLocations, isEmpty);
+        expect(vm.state, isA<ItemFormReady>());
+      },
+    );
+  });
 }
