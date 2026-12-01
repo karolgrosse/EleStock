@@ -34,8 +34,11 @@ abstract interface class RemoteSyncService {
   /// Throws [RemoteException] when the request fails.
   Future<void> delete(RemoteTable table, String id);
 
-  /// Returns the rows of [table] whose `updated_at` is after [since], oldest
-  /// first, or every row when [since] is null.
+  /// Returns the rows of [table] that the server stored after [since], in
+  /// the order it stored them, or every row when [since] is null.
+  ///
+  /// Uses the server-set `synced_at` column, so the device clock does not
+  /// matter. Pass the largest `synced_at` you have seen as the next [since].
   ///
   /// Throws [RemoteException] when the request fails.
   Future<List<Map<String, dynamic>>> fetchChangedSince(
