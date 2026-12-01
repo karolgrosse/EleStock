@@ -82,7 +82,12 @@ class _AppShellState extends State<AppShell> {
       children: [
         for (var i = 0; i < _sections.length; i++)
           _visited.contains(i)
-              ? _sections[i].build(context)
+              // Hidden sections stop their animations, and the scanner stops
+              // its camera.
+              ? TickerMode(
+                  enabled: i == _index,
+                  child: _sections[i].build(context),
+                )
               : const SizedBox.shrink(),
       ],
     );

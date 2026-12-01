@@ -8,6 +8,7 @@ import '../../data/repositories/transaction_repository.dart';
 import '../../domain/models/item.dart';
 import '../../domain/models/stock_transaction.dart';
 import '../../domain/stock.dart';
+import '../auth/session_view_model.dart';
 
 /// What the item details screen can show. Exactly one at a time.
 sealed class ItemDetailsState {
@@ -77,12 +78,22 @@ class ItemDetailsViewModel extends ChangeNotifier {
         itemId: itemId,
         items: context.read<ItemRepository>(),
         transactions: context.read<TransactionRepository>(),
+        memberName: _signedInName(context),
       );
+
+  /// The logged-in member's name, so the history says who took what.
+  /// "You" when there is no session above (screens tested without login).
+  static String _signedInName(BuildContext context) {
+    try {
+      return context.read<SessionViewModel>().member?.displayName ?? 'You';
+    } on ProviderNotFoundException {
+      return 'You';
+    }
+  }
 
   final String itemId;
 
-  /// Who the transactions are recorded under. Replaced by the logged-in
-  /// member when Supabase Auth arrives in lab 3.
+  /// Who the transactions are recorded under: the logged-in member.
   final String memberName;
 
   final ItemRepository _items;
@@ -139,7 +150,7 @@ class ItemDetailsViewModel extends ChangeNotifier {
       counted: counted,
     );
     if (correction == 0) return StockChangeResult.unchanged;
-    return _change(TransactionType.adjust, correction, note ?? 'Stock count');
+    return _change(TransactionType.adjust, correction, note);
   }
 
   /// Optimistic update: the new stock and the history row appear at once,
