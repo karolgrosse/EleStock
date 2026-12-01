@@ -80,7 +80,8 @@ class InventoryViewModel extends ChangeNotifier {
     _setState(const InventoryLoading());
     try {
       _setState(InventoryLoaded(await _items.fetchItems()));
-    } catch (_) {
+    } catch (error, stackTrace) {
+      debugPrint('Could not load the inventory: $error\n$stackTrace');
       _setState(const InventoryError('Could not load the inventory.'));
     }
   }

@@ -1,6 +1,7 @@
 import 'package:elestock/data/repositories/fake_inventory_repository.dart';
 import 'package:elestock/domain/models/item.dart';
 import 'package:elestock/ui/item_form/item_form_view_model.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/repositories.dart';
@@ -62,6 +63,17 @@ void main() {
       expect(saved, isNull);
       expect(vm.isSaving, isFalse);
       expect(vm.state, isA<ItemFormReady>(), reason: 'the form stays usable');
+    });
+
+    test('logs the real error when saving fails', () async {
+      final logs = <String?>[];
+      final original = debugPrint;
+      debugPrint = (message, {wrapWidth}) => logs.add(message);
+      addTearDown(() => debugPrint = original);
+
+      await ItemFormViewModel(items: _SaveFailsRepository()).save(_draft);
+
+      expect(logs.single, contains('offline'));
     });
   });
 
