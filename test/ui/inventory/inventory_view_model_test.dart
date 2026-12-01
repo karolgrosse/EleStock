@@ -2,6 +2,7 @@ import 'package:elestock/data/repositories/fake_inventory_repository.dart';
 import 'package:elestock/domain/models/item.dart';
 import 'package:elestock/domain/models/stock_transaction.dart';
 import 'package:elestock/ui/inventory/inventory_view_model.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/repositories.dart';
@@ -45,6 +46,17 @@ void main() {
 
       expect(vm.state, isA<InventoryError>());
       expect(vm.visibleItems, isEmpty);
+    });
+
+    test('logs the real error when loading fails', () async {
+      final logs = <String?>[];
+      final original = debugPrint;
+      debugPrint = (message, {wrapWidth}) => logs.add(message);
+      addTearDown(() => debugPrint = original);
+
+      await _vm(instantRepository(failureRate: 1)).load();
+
+      expect(logs.single, contains('Simulated network failure'));
     });
 
     test('retry after an error loads the items', () async {
