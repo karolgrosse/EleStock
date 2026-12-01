@@ -18,8 +18,9 @@ abstract interface class TransactionRepository {
   /// `newestFirst()`.
   Future<List<StockTransaction>> fetchTransactions({String? itemId});
 
-  /// Records [transaction] and applies its delta to the item's stock.
-  /// Returns the item with the new quantity.
+  /// Records [transaction]. The item's stock is computed from all of its
+  /// transactions (see `domain/stock.dart`), so this is the only way stock
+  /// changes. Returns the item with the new quantity.
   ///
   /// Throws [InsufficientStockException] if the stock would drop below zero.
   Future<Item> recordTransaction(StockTransaction transaction);

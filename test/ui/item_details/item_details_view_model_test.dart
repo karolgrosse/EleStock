@@ -117,6 +117,44 @@ void main() {
     });
   });
 
+  group('count()', () {
+    test('records the difference as a correction', () async {
+      final repo = instantRepository();
+      final vm = _vm('heatshrink', repo);
+      await vm.load();
+
+      final result = await vm.count(5);
+
+      expect(result, StockChangeResult.saved);
+      expect(_loaded(vm).item.quantity, 5);
+      final newest = _loaded(vm).history.first;
+      expect(newest.type, TransactionType.adjust);
+      expect(newest.quantity, -3);
+      expect((await repo.fetchItem('heatshrink'))!.quantity, 5);
+    });
+
+    test('records nothing when the count matches', () async {
+      final repo = instantRepository();
+      final vm = _vm('heatshrink', repo);
+      await vm.load();
+
+      final result = await vm.count(8);
+
+      expect(result, StockChangeResult.unchanged);
+      expect(await repo.fetchTransactions(itemId: 'heatshrink'), hasLength(1));
+    });
+
+    test('rolls back when saving the count fails', () async {
+      final vm = _vm('heatshrink', _SaveFailsRepository());
+      await vm.load();
+
+      final result = await vm.count(0);
+
+      expect(result, StockChangeResult.failed);
+      expect(_loaded(vm).item.quantity, 8);
+    });
+  });
+
   test('a take on one screen is visible on another (shared state)', () async {
     final repo = instantRepository();
     final phone = _vm('heatshrink', repo);

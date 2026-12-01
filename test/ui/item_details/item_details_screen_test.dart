@@ -1,6 +1,7 @@
 import 'package:elestock/data/repositories/fake_inventory_repository.dart';
 import 'package:elestock/domain/models/item.dart';
 import 'package:elestock/ui/core/widgets/error_view.dart';
+import 'package:elestock/ui/core/widgets/stock_badge.dart';
 import 'package:elestock/ui/core/widgets/transaction_tile.dart';
 import 'package:elestock/ui/item_details/item_details_screen.dart';
 import 'package:elestock/ui/item_details/quantity_dialog.dart';
@@ -110,6 +111,26 @@ void main() {
 
     expect(find.text('Only 6 left'), findsOneWidget);
     expect(find.byType(AlertDialog), findsOneWidget);
+  });
+
+  testWidgets('a stock count corrects the stock shown on the screen', (
+    tester,
+  ) async {
+    await _pumpDetails(tester, 'heatshrink');
+    expect(find.text('8 m'), findsOneWidget);
+
+    await tester.tap(find.text('Stock count'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('quantity-field')), '5');
+    await tester.tap(find.text('Save count'));
+    await tester.pumpAndSettle();
+
+    // The badge, not the "reorder at or below 5 m" row.
+    expect(
+      find.descendant(of: find.byType(StockBadge), matching: find.text('5 m')),
+      findsOneWidget,
+    );
+    expect(find.text('Stock count saved'), findsOneWidget);
   });
 
   group('validateQuantity', () {
