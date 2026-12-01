@@ -1,5 +1,6 @@
 import 'package:elestock/data/repositories/auth_repository.dart';
 import 'package:elestock/data/repositories/fake_auth_repository.dart';
+import 'package:elestock/data/repositories/fake_settings_repository.dart';
 import 'package:elestock/domain/models/member.dart';
 import 'package:elestock/ui/auth/session_view_model.dart';
 import 'package:elestock/ui/profile/settings_view_model.dart';
@@ -39,7 +40,9 @@ Widget withApp(
       providers: [
         Provider<AuthRepository>.value(value: authRepo),
         ChangeNotifierProvider(create: (_) => SessionViewModel(authRepo)),
-        ChangeNotifierProvider.value(value: settings ?? SettingsViewModel()),
+        ChangeNotifierProvider.value(
+          value: settings ?? SettingsViewModel(FakeSettingsRepository()),
+        ),
       ],
       child: child,
     ),

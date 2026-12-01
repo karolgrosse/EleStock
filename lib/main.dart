@@ -10,6 +10,7 @@ import 'data/repositories/fake_auth_repository.dart';
 import 'data/repositories/fake_inventory_repository.dart';
 import 'data/repositories/item_repository.dart';
 import 'data/repositories/order_repository.dart';
+import 'data/repositories/shared_preferences_settings_repository.dart';
 import 'data/repositories/supabase_auth_repository.dart';
 import 'data/repositories/transaction_repository.dart';
 import 'ui/auth/auth_gate.dart';
@@ -35,6 +36,7 @@ Future<void> main() async {
   // order changes the item and the history together.
   final inventory = _createInventoryRepository();
   final auth = await _createAuthRepository();
+  final settings = await SharedPreferencesSettingsRepository.open();
 
   runApp(
     MultiProvider(
@@ -44,7 +46,7 @@ Future<void> main() async {
         Provider<OrderRepository>.value(value: inventory.orders),
         Provider<AuthRepository>.value(value: auth),
         ChangeNotifierProvider(create: (_) => SessionViewModel(auth)),
-        ChangeNotifierProvider(create: (_) => SettingsViewModel()),
+        ChangeNotifierProvider(create: (_) => SettingsViewModel(settings)),
       ],
       child: Consumer<SettingsViewModel>(
         builder: (context, settings, _) =>

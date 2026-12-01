@@ -1,3 +1,4 @@
+import 'package:elestock/data/repositories/fake_settings_repository.dart';
 import 'package:elestock/ui/auth/login_view_model.dart';
 import 'package:elestock/ui/auth/session_view_model.dart';
 import 'package:elestock/ui/profile/settings_view_model.dart';
@@ -102,7 +103,7 @@ void main() {
 
   group('SettingsViewModel', () {
     test('changes the theme and notifies once', () {
-      final vm = SettingsViewModel();
+      final vm = SettingsViewModel(FakeSettingsRepository());
       var notified = 0;
       vm.addListener(() => notified++);
 
@@ -111,6 +112,37 @@ void main() {
 
       expect(vm.themeMode, ThemeMode.dark);
       expect(notified, 1);
+    });
+
+    test('remembers the theme and language after a restart', () async {
+      final storage = FakeSettingsRepository();
+      SettingsViewModel(storage)
+        ..setThemeMode(ThemeMode.dark)
+        ..setLanguage(AppLanguage.polish);
+      await pumpEventQueue();
+
+      final restarted = SettingsViewModel(storage);
+
+      expect(restarted.themeMode, ThemeMode.dark);
+      expect(restarted.language, AppLanguage.polish);
+    });
+
+    test('starts with the defaults when nothing valid is saved', () {
+      final vm = SettingsViewModel(
+        FakeSettingsRepository(values: {'themeMode': 'neon'}),
+      );
+
+      expect(vm.themeMode, ThemeMode.system);
+      expect(vm.language, AppLanguage.english);
+    });
+
+    test('keeps the choice for now when saving fails', () async {
+      final vm = SettingsViewModel(FakeSettingsRepository(failureRate: 1));
+
+      vm.setThemeMode(ThemeMode.light);
+      await pumpEventQueue();
+
+      expect(vm.themeMode, ThemeMode.light);
     });
   });
 }
