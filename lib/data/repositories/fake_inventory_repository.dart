@@ -4,6 +4,7 @@ import 'dart:math';
 import '../../domain/models/item.dart';
 import '../../domain/models/order_entry.dart';
 import '../../domain/models/stock_transaction.dart';
+import '../../domain/stock.dart';
 import '../fake_inventory.dart';
 import 'item_repository.dart';
 import 'order_repository.dart';
@@ -16,6 +17,11 @@ import 'transaction_repository.dart';
 /// receiving an order changes both the history and the item. `main.dart`
 /// provides the same instance as [ItemRepository], [TransactionRepository]
 /// and [OrderRepository].
+///
+/// Stock is computed from the transactions (see `domain/stock.dart`), never
+/// written directly: an item's quantity is its opening stock plus the deltas
+/// of all its transactions. The seed items get an opening stock that makes
+/// the seed history end at their seed quantity.
 class FakeInventoryRepository
     implements ItemRepository, TransactionRepository, OrderRepository {
   FakeInventoryRepository({
@@ -31,7 +37,11 @@ class FakeInventoryRepository
        _transactions = [...(transactions ?? fakeTransactions)],
        _orders = [...(orders ?? fakeOrders)],
        _random = random ?? Random(),
-       _clock = clock ?? DateTime.now;
+       _clock = clock ?? DateTime.now {
+    for (final item in _items.values) {
+      _opening[item.id] = openingFor(item.quantity, _historyOf(item.id));
+    }
+  }
 
   /// How long every call takes.
   final Duration delay;
@@ -40,6 +50,9 @@ class FakeInventoryRepository
   final double failureRate;
 
   final Map<String, Item> _items;
+
+  /// Stock before the first recorded transaction, per item.
+  final _opening = <String, int>{};
   final List<StockTransaction> _transactions;
   final List<OrderEntry> _orders;
   final Random _random;
@@ -53,16 +66,26 @@ class FakeInventoryRepository
     }
   }
 
+  Iterable<StockTransaction> _historyOf(String itemId) =>
+      _transactions.where((t) => t.itemId == itemId);
+
+  /// The stock of [itemId], computed from its history.
+  int _stockOf(String itemId) =>
+      stockLevel(_historyOf(itemId), opening: _opening[itemId] ?? 0);
+
+  Item _withStock(Item item) => item.copyWith(quantity: _stockOf(item.id));
+
   @override
   Future<List<Item>> fetchItems() async {
     await _simulateNetwork();
-    return List.unmodifiable(_items.values);
+    return List.unmodifiable(_items.values.map(_withStock));
   }
 
   @override
   Future<Item?> fetchItem(String id) async {
     await _simulateNetwork();
-    return _items[id];
+    final item = _items[id];
+    return item == null ? null : _withStock(item);
   }
 
   @override
@@ -75,8 +98,25 @@ class FakeInventoryRepository
     while (_items.containsKey('item-$n')) {
       n++;
     }
-    final saved = item.copyWith(id: 'item-$n');
-    _items[saved.id] = saved;
+    // A new item starts at 0. Its starting quantity is recorded as a
+    // transaction, so the history explains the whole stock.
+    final id = 'item-$n';
+    _items[id] = item.copyWith(id: id, quantity: 0);
+    _opening[id] = 0;
+    if (item.quantity > 0) {
+      _transactions.add(
+        StockTransaction(
+          id: 'initial-$id',
+          itemId: id,
+          memberName: 'You',
+          type: TransactionType.restock,
+          quantity: item.quantity,
+          timestamp: _clock(),
+          note: 'Initial stock',
+        ),
+      );
+    }
+    final saved = _withStock(_items[id]!);
     _updates.add(saved);
     return saved;
   }
@@ -84,10 +124,12 @@ class FakeInventoryRepository
   @override
   Future<Item> updateItem(Item item) async {
     await _simulateNetwork();
-    final stored = _items[item.id];
-    if (stored == null) throw StateError('No item with id ${item.id}');
-    final saved = item.copyWith(quantity: stored.quantity);
-    _items[saved.id] = saved;
+    if (!_items.containsKey(item.id)) {
+      throw StateError('No item with id ${item.id}');
+    }
+    _items[item.id] = item;
+    // The quantity in [item] is ignored: stock only follows from transactions.
+    final saved = _withStock(item);
     _updates.add(saved);
     return saved;
   }
@@ -115,12 +157,14 @@ class FakeInventoryRepository
     if (item == null) {
       throw StateError('No item with id ${transaction.itemId}');
     }
-    final newQuantity = item.quantity + transaction.delta;
-    if (newQuantity < 0) throw InsufficientStockException(item.quantity);
+    final current = _stockOf(item.id);
+    if (current + transaction.delta < 0) {
+      throw InsufficientStockException(current);
+    }
 
-    final updated = item.copyWith(quantity: newQuantity);
-    _items[item.id] = updated;
     _transactions.add(transaction);
+    final updated = _withStock(item);
+    _items[item.id] = updated;
     _updates.add(updated);
     return updated;
   }

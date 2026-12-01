@@ -189,6 +189,11 @@ class _ItemDetailsContent extends StatelessWidget {
               icon: const Icon(Icons.add_circle_outline),
               label: const Text('Put back'),
             ),
+            TextButton.icon(
+              onPressed: saving ? null : () => _count(context, item),
+              icon: const Icon(Icons.fact_check_outlined),
+              label: const Text('Stock count'),
+            ),
           ],
         ),
         const SizedBox(height: 24),
@@ -240,6 +245,37 @@ class _ItemDetailsContent extends StatelessWidget {
           StockChangeResult.saved => take ? 'Took $amount' : 'Put back $amount',
           StockChangeResult.notEnoughStock =>
             'Not enough in stock. The number was updated.',
+          StockChangeResult.failed => 'Could not save. Stock is unchanged.',
+          // Only a stock count can leave the stock unchanged.
+          StockChangeResult.unchanged => 'Stock is unchanged.',
+        }),
+      ),
+    );
+  }
+
+  /// Someone counted the box: record the difference as a correction.
+  Future<void> _count(BuildContext context, Item item) async {
+    final vm = context.read<ItemDetailsViewModel>();
+    final messenger = ScaffoldMessenger.of(context);
+
+    final input = await showQuantityDialog(
+      context,
+      title: 'Stock count',
+      confirmLabel: 'Save count',
+      unit: item.unit,
+      min: 0,
+      initial: item.quantity,
+      helperText: 'How many are in the box? The app says ${item.quantity}.',
+    );
+    if (input == null) return;
+
+    final result = await vm.count(input.quantity, note: input.note);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(switch (result) {
+          StockChangeResult.saved => 'Stock count saved',
+          StockChangeResult.unchanged => 'The count matches. Nothing changed.',
+          StockChangeResult.notEnoughStock ||
           StockChangeResult.failed => 'Could not save. Stock is unchanged.',
         }),
       ),

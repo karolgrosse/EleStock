@@ -17,7 +17,9 @@ abstract interface class ItemRepository {
   Stream<Item> get itemUpdates;
 
   /// Saves a new item and returns it with the id it was given. The id of
-  /// [item] is ignored. Emits the saved item on [itemUpdates].
+  /// [item] is ignored. Its quantity is recorded as an "initial stock"
+  /// transaction, because stock only follows from transactions. Emits the
+  /// saved item on [itemUpdates].
   Future<Item> createItem(Item item);
 
   /// Saves the details of an existing item (name, location, threshold, …)

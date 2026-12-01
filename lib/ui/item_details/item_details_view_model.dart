@@ -7,6 +7,7 @@ import '../../data/repositories/item_repository.dart';
 import '../../data/repositories/transaction_repository.dart';
 import '../../domain/models/item.dart';
 import '../../domain/models/stock_transaction.dart';
+import '../../domain/stock.dart';
 
 /// What the item details screen can show. Exactly one at a time.
 sealed class ItemDetailsState {
@@ -39,8 +40,16 @@ final class ItemDetailsError extends ItemDetailsState {
   final String message;
 }
 
-/// Result of [ItemDetailsViewModel.take] and [ItemDetailsViewModel.putBack].
-enum StockChangeResult { saved, notEnoughStock, failed }
+/// Result of [ItemDetailsViewModel.take], [ItemDetailsViewModel.putBack]
+/// and [ItemDetailsViewModel.count].
+enum StockChangeResult {
+  saved,
+  notEnoughStock,
+  failed,
+
+  /// A stock count matched the app: nothing was recorded.
+  unchanged,
+}
 
 /// Loads one item with its history and changes its stock.
 ///
@@ -86,7 +95,7 @@ class ItemDetailsViewModel extends ChangeNotifier {
 
   bool _saving = false;
 
-  /// True while a take / put back is being saved. The buttons are disabled,
+  /// True while a take, put back or stock count is being saved. The buttons are disabled,
   /// so a double tap doesn't take twice.
   bool get isSaving => _saving;
 
@@ -117,8 +126,27 @@ class ItemDetailsViewModel extends ChangeNotifier {
   Future<StockChangeResult> putBack(int quantity, {String? note}) =>
       _change(TransactionType.putBack, quantity, note);
 
+  /// Records a stock count: [counted] is how many are really in the box.
+  /// The difference to the app's number is saved as a correction, so the
+  /// history still explains the stock.
+  Future<StockChangeResult> count(int counted, {String? note}) async {
+    final current = _state;
+    if (current is! ItemDetailsLoaded || _saving) {
+      return StockChangeResult.failed;
+    }
+    final correction = countCorrection(
+      expected: current.item.quantity,
+      counted: counted,
+    );
+    if (correction == 0) return StockChangeResult.unchanged;
+    return _change(TransactionType.adjust, correction, note ?? 'Stock count');
+  }
+
   /// Optimistic update: the new stock and the history row appear at once,
   /// and are rolled back if saving fails.
+  ///
+  /// [quantity] is positive, except for [TransactionType.adjust] where it is
+  /// the signed correction.
   Future<StockChangeResult> _change(
     TransactionType type,
     int quantity,
@@ -128,7 +156,7 @@ class ItemDetailsViewModel extends ChangeNotifier {
     if (before is! ItemDetailsLoaded || _saving) {
       return StockChangeResult.failed;
     }
-    if (quantity <= 0) {
+    if (type != TransactionType.adjust && quantity <= 0) {
       throw ArgumentError.value(quantity, 'quantity', 'must be positive');
     }
 
