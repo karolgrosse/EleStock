@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import 'package:supabase_flutter/supabase_flutter.dart';
-
 import 'data/database/app_database.dart';
 import 'data/repositories/auth_repository.dart';
 import 'data/repositories/drift_inventory_repository.dart';
@@ -10,8 +8,9 @@ import 'data/repositories/fake_auth_repository.dart';
 import 'data/repositories/fake_inventory_repository.dart';
 import 'data/repositories/item_repository.dart';
 import 'data/repositories/order_repository.dart';
-import 'data/repositories/supabase_auth_repository.dart';
+import 'data/repositories/remote_auth_repository.dart';
 import 'data/repositories/transaction_repository.dart';
+import 'data/services/supabase_backend.dart';
 import 'ui/auth/auth_gate.dart';
 import 'ui/auth/session_view_model.dart';
 import 'ui/inventory/inventory_screen.dart';
@@ -80,8 +79,11 @@ Future<AuthRepository> _createAuthRepository() async {
     );
     return FakeAuthRepository(failureRate: 0.1);
   }
-  await Supabase.initialize(url: _supabaseUrl, publishableKey: _supabaseKey);
-  return SupabaseAuthRepository(Supabase.instance.client.auth);
+  final backend = await SupabaseBackend.connect(
+    url: _supabaseUrl,
+    publishableKey: _supabaseKey,
+  );
+  return RemoteAuthRepository(backend.auth);
 }
 
 class EleStockApp extends StatelessWidget {
