@@ -14,7 +14,7 @@ We are a section of 4, so this lab follows the "section of 3–4" column of the 
 - **Offline:** everything stays readable offline, and changes made offline are sent later. Stock follows the transaction history, so two phones that took parts offline end up with the same stock.
 - **Service layer:** `data/services/` talks to Supabase and returns raw data. Repositories combine it with drift, and `ui/` never calls HTTP or an SDK.
 - **No secrets in Git:** the Supabase URL and key come from `--dart-define-from-file=supabase.json`, which is gitignored. Without keys the app runs locally with fake accounts. `--dart-define=FAKE_DATA=true` runs on in-memory demo data.
-- **Also done:** QR scanning with the camera and a printable QR label per item (planned for Lab 4), location suggestions in the item form, and the real error logged behind every "could not load" message.
+- **Also done:** QR scanning with the camera and a printable QR label per item, location suggestions in the item form, and the real error logged behind every "could not load" message.
 
 ## Who did what
 | Member | Work | Pull requests |
@@ -57,18 +57,9 @@ About 165 unit tests and 45 widget tests (the lab asks for 12 and 5). The data l
 - **drift on the web** needs `sqlite3.wasm` and `drift_worker.js` in `web/`, which must match the package versions in `pubspec.lock`. The README explains how to update them.
 - **Clock differences between phones:** a phone that was offline for a day pushed rows with an old `updated_at`, and other phones skipped them. The server now sets a `synced_at` timestamp with its own clock, and the pull follows that.
 - **Errors were hidden behind generic messages,** so a failing database looked the same as a failing network. View models now log the real error.
-- **The milestones and issues were created late,** at the end of the lab, so during the lab the work was tracked through pull requests only. The [Lab 3 milestone](https://github.com/karolgrosse/EleStock/milestone/1) now has the 8 backlog issues: 7 are closed with links to the PRs that did them, and "Sync status in profile" ([#40](https://github.com/karolgrosse/EleStock/issues/40)) moved to Lab 4.
+- **The milestones and issues were created late,** at the end of the lab, so during the lab the work was tracked through pull requests only. The [Lab 3 milestone](https://github.com/karolgrosse/EleStock/milestone/1) now has the 8 backlog issues: 7 are closed with links to the PRs that did them, and "Sync status in profile" ([#40](https://github.com/karolgrosse/EleStock/issues/40)) was not built.
 
 ## Changes to the scope
-- **QR scanning arrived in Lab 3** instead of Lab 4, together with printable QR labels.
+- **QR scanning arrived in Lab 3,** earlier than planned, together with printable QR labels.
 - **The navigation rail starts at 600 px** instead of 840 px, as the lab requires. Inventory's two-pane layout still starts at 840 px.
-- **Location** stays free text with suggestions from existing items. Managed locations (a list to pick from and edit) are an idea for Lab 4.
-
-## Plan for the next lab
-Device features: **local notifications** when an item runs low or an order arrives (`flutter_local_notifications`), and **QR scanning** finished with an integration test of the main flow. Bonus: item photos from the camera.
-
-- **Grosse:** Polish translation (ARB files), release build in CI, release `v1.0.0`, sync status in profile ([#40](https://github.com/karolgrosse/EleStock/issues/40))
-- **Weindich:** accessibility pass on all screens; managed locations if the team agrees
-- **Koczorowska:** integration test of the main flow (scan → take → shopping list); item photos (bonus)
-- **Szulik:** low-stock and order-arrived notifications
-- **All:** create the Lab 4 issues in the [Lab 4 milestone](https://github.com/karolgrosse/EleStock/milestone/2) at the start of the lab
+- **Location** stays free text with suggestions from existing items. Managed locations (a list to pick from and edit) were discussed but not built.
