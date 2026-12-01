@@ -10,7 +10,8 @@
 -- data uses readable ids such as 'dt-crimp-16'.
 --
 -- updated_at is set by the app, not by the server, because the sync compares
--- it to decide which change wins a conflict (last write wins).
+-- it to decide which change wins a conflict (last write wins). synced_at (at
+-- the end of this file) is set by the server and is what the sync pulls by.
 
 -- ------------------------------------------------------------------ tables
 
@@ -28,6 +29,15 @@ create table if not exists public.items (
   notes               text,
   updated_at          timestamptz not null default now()
 );
+
+-- Stock follows from the history (lib/domain/stock.dart):
+--   stock = opening_stock + sum of the item's transactions
+-- opening_stock is the same on every phone, so a phone that first sees an
+-- item computes its stock from opening_stock and the transactions it pulls.
+-- quantity is the stock the last phone to save the item saw; it can be out
+-- of date and the app does not read it back.
+alter table public.items
+  add column if not exists opening_stock integer not null default 0;
 
 create table if not exists public.transactions (
   id          text primary key,
@@ -59,10 +69,6 @@ create table if not exists public.members (
   display_name text not null
 );
 
--- The sync pulls rows changed since its last run.
-create index if not exists items_updated_at_idx        on public.items (updated_at);
-create index if not exists transactions_updated_at_idx on public.transactions (updated_at);
-create index if not exists orders_updated_at_idx       on public.orders (updated_at);
 create index if not exists transactions_item_id_idx    on public.transactions (item_id);
 create index if not exists orders_item_id_idx          on public.orders (item_id);
 
@@ -97,3 +103,37 @@ drop policy if exists "members edit their own row" on public.members;
 create policy "members edit their own row" on public.members
   for all to authenticated
   using ((select auth.uid()) = id) with check ((select auth.uid()) = id);
+
+-- ------------------------------------------------------------- pull cursor
+--
+-- synced_at is set by the server whenever a row is written. The sync pulls
+-- "rows with synced_at after the last one I saw", so it uses the server's
+-- clock only. updated_at cannot be used for that: a phone that was offline
+-- for a day pushes rows with an old updated_at, and every other phone would
+-- skip them.
+
+create or replace function public.set_synced_at() returns trigger
+language plpgsql as $$
+begin
+  new.synced_at := now();
+  return new;
+end;
+$$;
+
+do $$
+declare
+  t text;
+begin
+  foreach t in array array['items', 'transactions', 'orders'] loop
+    execute format(
+      'alter table public.%I add column if not exists synced_at timestamptz not null default now()', t);
+    execute format(
+      'create index if not exists %I on public.%I (synced_at)', t || '_synced_at_idx', t);
+    execute format(
+      'drop trigger if exists set_synced_at on public.%I', t);
+    execute format(
+      'create trigger set_synced_at before insert or update on public.%I '
+      'for each row execute function public.set_synced_at()', t);
+  end loop;
+end;
+$$;
